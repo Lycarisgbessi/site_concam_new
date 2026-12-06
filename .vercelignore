@@ -1,0 +1,14 @@
+# Fichiers exclus d'un déploiement depuis ce dossier (`vercel deploy`).
+# À garder cohérent avec .gitignore.
+.vercel
+.git
+node_modules
+build
+dist
+coverage
+.DS_Store
+*.log
+.env*
+data
+uploads
+.aistudio
