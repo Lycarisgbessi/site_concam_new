@@ -1,9 +1,7 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
 import express, { type Router } from 'express';
 import multer from 'multer';
-import { db, nowIso, UPLOADS_DIR } from './db';
+import { db, nowIso } from './db';
 import {
   adminBootstrapSchema,
   albumInputSchema,
@@ -49,33 +47,20 @@ import {
   verifyPasswordArgon2id,
   type AuthenticatedRequest,
 } from './security';
+import { ah } from './asyncHandler';
+import { deleteUpload, isUploadName, makeUploadName, saveUpload } from './storage';
 
-const uploadStorage = multer.diskStorage({
-  destination: (_req, _file, cb) => {
-    cb(null, UPLOADS_DIR);
-  },
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase().replace(/[^a-z0-9.]/g, '') || '.bin';
-    cb(null, `${crypto.randomUUID()}${ext}`);
-  },
-});
-
+// Les fichiers arrivent en mémoire puis sont enregistrés dans PostgreSQL (voir storage.ts) :
+// l'hébergement serverless n'offre aucun disque persistant.
 const uploadContact = multer({
-  storage: uploadStorage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 },
 });
 
 const uploadMedia = multer({
-  storage: uploadStorage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 100 * 1024 * 1024 },
 });
-
-function removeUploadedFileSafely(filename: string): void {
-  const safePath = path.resolve(UPLOADS_DIR, path.basename(filename));
-  if (safePath.startsWith(UPLOADS_DIR + path.sep) && fs.existsSync(safePath)) {
-    fs.unlinkSync(safePath);
-  }
-}
 
 function getClientIp(req: express.Request): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -85,13 +70,11 @@ function getClientIp(req: express.Request): string {
   return req.ip || 'unknown';
 }
 
-function getMediaMap(): Map<
+async function getMediaMap(): Promise<Map<
   string,
   { id: string; type: string; url: string; nom_fichier: string; texte_alternatif: string; largeur: number | null; hauteur: number | null; poids: number }
-> {
-  const rows = db
-    .prepare('SELECT id, type, url, nom_fichier, texte_alternatif, largeur, hauteur, poids FROM media')
-    .all() as Array<{
+>> {
+  const rows = (await db.all('SELECT id, type, url, nom_fichier, texte_alternatif, largeur, hauteur, poids FROM media')) as Array<{
     id: string;
     type: string;
     url: string;
@@ -111,25 +94,17 @@ export function createApiRouter(): Router {
   // PUBLIC API ENDPOINTS (Table 11)
   // ==========================================
 
-  router.get('/services', (_req, res) => {
-    const mediaMap = getMediaMap();
-    const families = db
-      .prepare(
-        `SELECT id, slug, nom, pole, position, resume, description_longue, media_couverture_id, publie
-         FROM famille_service
-         WHERE deleted_at IS NULL AND publie = 1
-         ORDER BY position ASC, nom ASC`,
-      )
-      .all() as Array<Record<string, unknown>>;
+  router.get('/services', ah(async (_req, res) => {
+    const mediaMap = await getMediaMap();
+    const families = (await db.all(`SELECT id, slug, nom, pole, position, resume, description_longue, media_couverture_id, publie
+                                   FROM famille_service
+                                   WHERE deleted_at IS NULL AND publie = 1
+                                   ORDER BY position ASC, nom ASC`)) as Array<Record<string, unknown>>;
 
-    const subs = db
-      .prepare(
-        `SELECT id, famille_id, slug, nom, description, options_json, usages_json, images_json, associes_json, position
-         FROM sous_service
-         WHERE deleted_at IS NULL AND publie = 1
-         ORDER BY position ASC, nom ASC`,
-      )
-      .all() as Array<Record<string, unknown>>;
+    const subs = (await db.all(`SELECT id, famille_id, slug, nom, description, options_json, usages_json, images_json, associes_json, position
+                               FROM sous_service
+                               WHERE deleted_at IS NULL AND publie = 1
+                               ORDER BY position ASC, nom ASC`)) as Array<Record<string, unknown>>;
 
     const subsByFam = new Map<string, Array<Record<string, unknown>>>();
     for (const s of subs) {
@@ -170,31 +145,23 @@ export function createApiRouter(): Router {
     });
 
     res.json({ families: enriched });
-  });
+  }));
 
-  router.get('/services/:slug', (req, res) => {
-    const mediaMap = getMediaMap();
-    const fam = db
-      .prepare(
-        `SELECT id, slug, nom, pole, position, resume, description_longue, media_couverture_id
-         FROM famille_service
-         WHERE slug = ? AND deleted_at IS NULL AND publie = 1`,
-      )
-      .get(req.params.slug) as Record<string, unknown> | undefined;
+  router.get('/services/:slug', ah(async (req, res) => {
+    const mediaMap = await getMediaMap();
+    const fam = (await db.one(`SELECT id, slug, nom, pole, position, resume, description_longue, media_couverture_id
+                              FROM famille_service
+                              WHERE slug = $1 AND deleted_at IS NULL AND publie = 1`, [req.params.slug])) as Record<string, unknown> | undefined;
 
     if (!fam) {
       res.status(404).json({ error: 'Famille de services introuvable.' });
       return;
     }
 
-    const subs = db
-      .prepare(
-        `SELECT id, famille_id, slug, nom, description, options_json, usages_json, images_json, associes_json, position
-         FROM sous_service
-         WHERE famille_id = ? AND deleted_at IS NULL AND publie = 1
-         ORDER BY position ASC, nom ASC`,
-      )
-      .all(String(fam.id)) as Array<Record<string, unknown>>;
+    const subs = (await db.all(`SELECT id, famille_id, slug, nom, description, options_json, usages_json, images_json, associes_json, position
+                               FROM sous_service
+                               WHERE famille_id = $1 AND deleted_at IS NULL AND publie = 1
+                               ORDER BY position ASC, nom ASC`, [String(fam.id)])) as Array<Record<string, unknown>>;
 
     const subMap = new Map(subs.map((s) => [String(s.id), s]));
 
@@ -231,44 +198,32 @@ export function createApiRouter(): Router {
       },
       sous_services: formattedSubs,
     });
-  });
+  }));
 
-  router.get('/services/:familleSlug/:sousServiceSlug', (req, res) => {
-    const mediaMap = getMediaMap();
-    const fam = db
-      .prepare(
-        `SELECT id, slug, nom, pole, resume, media_couverture_id
-         FROM famille_service
-         WHERE slug = ? AND deleted_at IS NULL AND publie = 1`,
-      )
-      .get(req.params.familleSlug) as Record<string, unknown> | undefined;
+  router.get('/services/:familleSlug/:sousServiceSlug', ah(async (req, res) => {
+    const mediaMap = await getMediaMap();
+    const fam = (await db.one(`SELECT id, slug, nom, pole, resume, media_couverture_id
+                              FROM famille_service
+                              WHERE slug = $1 AND deleted_at IS NULL AND publie = 1`, [req.params.familleSlug])) as Record<string, unknown> | undefined;
 
     if (!fam) {
       res.status(404).json({ error: 'Famille introuvable.' });
       return;
     }
 
-    const sub = db
-      .prepare(
-        `SELECT id, famille_id, slug, nom, description, options_json, usages_json, images_json, associes_json, position
-         FROM sous_service
-         WHERE famille_id = ? AND slug = ? AND deleted_at IS NULL AND publie = 1`,
-      )
-      .get(String(fam.id), req.params.sousServiceSlug) as Record<string, unknown> | undefined;
+    const sub = (await db.one(`SELECT id, famille_id, slug, nom, description, options_json, usages_json, images_json, associes_json, position
+                              FROM sous_service
+                              WHERE famille_id = $1 AND slug = $2 AND deleted_at IS NULL AND publie = 1`, [String(fam.id), req.params.sousServiceSlug])) as Record<string, unknown> | undefined;
 
     if (!sub) {
       res.status(404).json({ error: 'Fiche de sous-service introuvable.' });
       return;
     }
 
-    const peerRows = db
-      .prepare(
-        `SELECT id, slug, nom, images_json
-         FROM sous_service
-         WHERE famille_id = ? AND id != ? AND deleted_at IS NULL AND publie = 1
-         ORDER BY position ASC`,
-      )
-      .all(String(fam.id), String(sub.id)) as Array<Record<string, unknown>>;
+    const peerRows = (await db.all(`SELECT id, slug, nom, images_json
+                                   FROM sous_service
+                                   WHERE famille_id = $1 AND id != $2 AND deleted_at IS NULL AND publie = 1
+                                   ORDER BY position ASC`, [String(fam.id), String(sub.id)])) as Array<Record<string, unknown>>;
 
     const peerById = new Map(peerRows.map((p) => [String(p.id), p]));
     const assocIds = JSON.parse(String(sub.associes_json || '[]')) as string[];
@@ -307,35 +262,23 @@ export function createApiRouter(): Router {
         }),
       },
     });
-  });
+  }));
 
-  router.get('/galerie', (req, res) => {
-    const mediaMap = getMediaMap();
+  router.get('/galerie', ah(async (req, res) => {
+    const mediaMap = await getMediaMap();
     const familleFilter = typeof req.query.famille === 'string' ? req.query.famille : '';
     const typeFilter = typeof req.query.type === 'string' ? req.query.type : '';
 
-    const families = db
-      .prepare(
-        `SELECT id, slug, nom FROM famille_service WHERE deleted_at IS NULL AND publie = 1 ORDER BY position ASC`,
-      )
-      .all() as Array<{ id: string; slug: string; nom: string }>;
+    const families = (await db.all(`SELECT id, slug, nom FROM famille_service WHERE deleted_at IS NULL AND publie = 1 ORDER BY position ASC`)) as Array<{ id: string; slug: string; nom: string }>;
     const familyById = new Map(families.map((f) => [f.id, f]));
 
-    const albums = db
-      .prepare(
-        `SELECT id, slug, nom, famille_id, position FROM album_galerie WHERE deleted_at IS NULL AND publie = 1 ORDER BY position ASC`,
-      )
-      .all() as Array<{ id: string; slug: string; nom: string; famille_id: string | null; position: number }>;
+    const albums = (await db.all(`SELECT id, slug, nom, famille_id, position FROM album_galerie WHERE deleted_at IS NULL AND publie = 1 ORDER BY position ASC`)) as Array<{ id: string; slug: string; nom: string; famille_id: string | null; position: number }>;
     const albumById = new Map(albums.map((a) => [a.id, a]));
 
-    const rawItems = db
-      .prepare(
-        `SELECT id, album_id, famille_id, media_id, titre, legende, position, created_at
-         FROM item_galerie
-         WHERE deleted_at IS NULL AND publie = 1
-         ORDER BY position ASC, created_at DESC`,
-      )
-      .all() as Array<{
+    const rawItems = (await db.all(`SELECT id, album_id, famille_id, media_id, titre, legende, position, created_at
+                                   FROM item_galerie
+                                   WHERE deleted_at IS NULL AND publie = 1
+                                   ORDER BY position ASC, created_at DESC`)) as Array<{
       id: string;
       album_id: string | null;
       famille_id: string | null;
@@ -381,17 +324,13 @@ export function createApiRouter(): Router {
       albums,
       items: filtered,
     });
-  });
+  }));
 
-  router.get('/pages/:slug', (req, res) => {
-    const mediaMap = getMediaMap();
-    const row = db
-      .prepare(
-        `SELECT id, slug, titre, hero_titre, hero_sous_titre, contenu_json, media_id, updated_at
-         FROM page
-         WHERE slug = ? AND publie = 1`,
-      )
-      .get(req.params.slug) as Record<string, unknown> | undefined;
+  router.get('/pages/:slug', ah(async (req, res) => {
+    const mediaMap = await getMediaMap();
+    const row = (await db.one(`SELECT id, slug, titre, hero_titre, hero_sous_titre, contenu_json, media_id, updated_at
+                              FROM page
+                              WHERE slug = $1 AND publie = 1`, [req.params.slug])) as Record<string, unknown> | undefined;
 
     if (!row) {
       res.status(404).json({ error: 'Page introuvable.' });
@@ -411,10 +350,10 @@ export function createApiRouter(): Router {
         mediaMap: Object.fromEntries(mediaMap.entries()),
       },
     });
-  });
+  }));
 
-  router.get('/parametres', (_req, res) => {
-    const row = db.prepare('SELECT valeur_json, updated_at FROM parametre_site WHERE cle = ?').get('contact_info') as
+  router.get('/parametres', ah(async (_req, res) => {
+    const row = (await db.one('SELECT valeur_json, updated_at FROM parametre_site WHERE cle = $1', ['contact_info'])) as
       | { valeur_json: string; updated_at: string }
       | undefined;
     if (!row) {
@@ -425,13 +364,11 @@ export function createApiRouter(): Router {
       contact: JSON.parse(row.valeur_json),
       updated_at: row.updated_at,
     });
-  });
+  }));
 
-  router.get('/vitrine', (_req, res) => {
-    const mediaMap = getMediaMap();
-    const row = db
-      .prepare('SELECT valeur_json, updated_at FROM parametre_site WHERE cle = ?')
-      .get('vitrine_experience') as { valeur_json: string; updated_at: string } | undefined;
+  router.get('/vitrine', ah(async (_req, res) => {
+    const mediaMap = await getMediaMap();
+    const row = (await db.one('SELECT valeur_json, updated_at FROM parametre_site WHERE cle = $1', ['vitrine_experience'])) as { valeur_json: string; updated_at: string } | undefined;
     const config: VitrineExperienceConfig = row
       ? (JSON.parse(row.valeur_json) as VitrineExperienceConfig)
       : DEFAULT_VITRINE_EXPERIENCE;
@@ -440,12 +377,10 @@ export function createApiRouter(): Router {
       mediaMap: Object.fromEntries(mediaMap.entries()),
       updated_at: row?.updated_at ?? null,
     });
-  });
+  }));
 
-  router.get('/chatbot', (_req, res) => {
-    const row = db
-      .prepare('SELECT valeur_json, updated_at FROM parametre_site WHERE cle = ?')
-      .get('chatbot_config') as { valeur_json: string; updated_at: string } | undefined;
+  router.get('/chatbot', ah(async (_req, res) => {
+    const row = (await db.one('SELECT valeur_json, updated_at FROM parametre_site WHERE cle = $1', ['chatbot_config'])) as { valeur_json: string; updated_at: string } | undefined;
     const config: ChatbotConfig = row
       ? (JSON.parse(row.valeur_json) as ChatbotConfig)
       : DEFAULT_CHATBOT_CONFIG;
@@ -453,16 +388,15 @@ export function createApiRouter(): Router {
       config,
       updated_at: row?.updated_at ?? null,
     });
-  });
+  }));
 
   router.post(
     '/contact',
     uploadContact.single('piece_jointe'),
-    async (req, res) => {
+    ah(async (req, res) => {
       const ip = getClientIp(req);
       const rl = checkRateLimit(contactRateBucket, ip, 6, 10 * 60 * 1000);
       if (!rl.allowed) {
-        if (req.file) removeUploadedFileSafely(req.file.filename);
         res.status(429).json({
           error: `Trop de demandes envoyées. Merci de patienter ${rl.retryAfterSec} secondes avant de réessayer.`,
         });
@@ -472,7 +406,6 @@ export function createApiRouter(): Router {
       if (req.file) {
         const check = validateUploadFile(req.file.mimetype, req.file.size, 'contact');
         if (!check.valid) {
-          removeUploadedFileSafely(req.file.filename);
           res.status(400).json({ error: check.error });
           return;
         }
@@ -480,7 +413,6 @@ export function createApiRouter(): Router {
 
       const parsed = contactFormSchema.safeParse(req.body);
       if (!parsed.success) {
-        if (req.file) removeUploadedFileSafely(req.file.filename);
         res.status(400).json({
           error: parsed.error.issues[0]?.message ?? 'Veuillez vérifier les champs du formulaire.',
           details: parsed.error.flatten().fieldErrors,
@@ -491,13 +423,17 @@ export function createApiRouter(): Router {
       const data = parsed.data;
       const msgId = crypto.randomUUID();
       const now = nowIso();
-      const pieceUrl = req.file ? `/uploads/${req.file.filename}` : null;
-      const pieceNom = req.file ? req.file.originalname : null;
+      let pieceUrl: string | null = null;
+      let pieceNom: string | null = null;
+      if (req.file) {
+        const name = makeUploadName(req.file.originalname);
+        await saveUpload(name, req.file.mimetype, req.file.buffer);
+        pieceUrl = `/uploads/${name}`;
+        pieceNom = req.file.originalname;
+      }
 
       // Dispatch notification email (non-blocking truth: DB is source of truth per §6.4)
-      const contactSettingsRow = db
-        .prepare('SELECT valeur_json FROM parametre_site WHERE cle = ?')
-        .get('contact_info') as { valeur_json: string } | undefined;
+      const contactSettingsRow = (await db.one('SELECT valeur_json FROM parametre_site WHERE cle = $1', ['contact_info'])) as { valeur_json: string } | undefined;
       const agencyEmails = contactSettingsRow
         ? ((JSON.parse(contactSettingsRow.valeur_json).courriels as string[]) ?? ['agenceconcam@gmail.com'])
         : ['agenceconcam@gmail.com'];
@@ -514,11 +450,8 @@ export function createApiRouter(): Router {
         text: `Bonjour ${data.nom},\n\nNous avons bien reçu votre message concernant "${data.sujet}" (${data.familleService}).\nNotre équipe à Kaloum, Conakry vous répondra dans les meilleurs délais.\n\nCordialement,\nAgence CONCAM SARL — Pour une communication bien orchestrée`,
       });
 
-      db.prepare(
-        `INSERT INTO message_contact (id, nom, organisation, courriel, telephone, famille_service, sujet, corps, piece_jointe_url, piece_jointe_nom, statut, notes_internes, email_notif_statut, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'nouveau', '', ?, ?, ?)`,
-      ).run(
-        msgId,
+      (await db.run(`INSERT INTO message_contact (id, nom, organisation, courriel, telephone, famille_service, sujet, corps, piece_jointe_url, piece_jointe_nom, statut, notes_internes, email_notif_statut, created_at, updated_at)
+                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'nouveau', '', $11, $12, $13)`, [msgId,
         data.nom,
         data.organisation || '',
         data.courriel,
@@ -530,23 +463,22 @@ export function createApiRouter(): Router {
         pieceNom,
         agencyNotif.status,
         now,
-        now,
-      );
+        now,]));
 
       res.status(201).json({
         success: true,
         id: msgId,
         message: 'Votre demande a bien été transmise à l’Agence CONCAM. Un accusé de réception a été enregistré.',
       });
-    },
+    }),
   );
 
   // ==========================================
   // ADMIN AUTH & SECURITY (Module 1)
   // ==========================================
 
-  router.get('/admin/auth/status', async (req: AuthenticatedRequest, res) => {
-    const userCount = (db.prepare('SELECT COUNT(*) as c FROM users').get() as { c: number }).c;
+  router.get('/admin/auth/status', ah(async (req: AuthenticatedRequest, res) => {
+    const userCount = ((await db.one('SELECT COUNT(*) as c FROM users')) as { c: number }).c;
     const requiresPasscode = Boolean(process.env.ADMIN_BOOTSTRAP_PASSCODE?.trim());
 
     // Check if caller already holds a valid session
@@ -566,9 +498,7 @@ export function createApiRouter(): Router {
       const { verifySessionToken } = await import('./security');
       const payload = await verifySessionToken(token);
       if (payload) {
-        const dbUser = db
-          .prepare('SELECT id, email, nom, role, actif FROM users WHERE id = ?')
-          .get(payload.sub) as
+        const dbUser = (await db.one('SELECT id, email, nom, role, actif FROM users WHERE id = $1', [payload.sub])) as
           | { id: string; email: string; nom: string; role: string; actif: number }
           | undefined;
         if (dbUser && dbUser.actif === 1) {
@@ -584,10 +514,10 @@ export function createApiRouter(): Router {
       authenticated,
       user,
     });
-  });
+  }));
 
-  router.post('/admin/bootstrap', async (req, res) => {
-    const userCount = (db.prepare('SELECT COUNT(*) as c FROM users').get() as { c: number }).c;
+  router.post('/admin/bootstrap', ah(async (req, res) => {
+    const userCount = ((await db.one('SELECT COUNT(*) as c FROM users')) as { c: number }).c;
     if (userCount > 0) {
       res.status(403).json({ error: 'Un compte administrateur existe déjà.' });
       return;
@@ -610,12 +540,10 @@ export function createApiRouter(): Router {
     const hash = await hashPasswordArgon2id(parsed.data.password);
     const email = parsed.data.email.toLowerCase();
 
-    db.prepare(
-      `INSERT INTO users (id, email, password_hash, nom, role, actif, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'admin', 1, ?, ?)`,
-    ).run(id, email, hash, parsed.data.nom, now, now);
+    (await db.run(`INSERT INTO users (id, email, password_hash, nom, role, actif, created_at, updated_at)
+                  VALUES ($1, $2, $3, $4, 'admin', 1, $5, $6)`, [id, email, hash, parsed.data.nom, now, now]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: id,
       utilisateurNom: parsed.data.nom,
       action: 'creation',
@@ -631,9 +559,9 @@ export function createApiRouter(): Router {
       token,
       user: { id, email, nom: parsed.data.nom, role: 'admin' },
     });
-  });
+  }));
 
-  router.post('/admin/connexion', async (req, res) => {
+  router.post('/admin/connexion', ah(async (req, res) => {
     const ip = getClientIp(req);
     const rl = checkRateLimit(loginRateBucket, ip, 8, 5 * 60 * 1000);
     if (!rl.allowed) {
@@ -650,9 +578,7 @@ export function createApiRouter(): Router {
     }
 
     const email = parsed.data.email.toLowerCase();
-    const user = db
-      .prepare('SELECT id, email, password_hash, nom, role, actif FROM users WHERE email = ?')
-      .get(email) as
+    const user = (await db.one('SELECT id, email, password_hash, nom, role, actif FROM users WHERE email = $1', [email])) as
       | { id: string; email: string; password_hash: string; nom: string; role: 'admin' | 'editeur'; actif: number }
       | undefined;
 
@@ -675,7 +601,7 @@ export function createApiRouter(): Router {
     });
     setSessionCookie(req, res, token);
 
-    logAudit({
+    await logAudit({
       utilisateurId: user.id,
       utilisateurNom: user.nom,
       action: 'connexion',
@@ -688,21 +614,21 @@ export function createApiRouter(): Router {
       token,
       user: { id: user.id, email: user.email, nom: user.nom, role: user.role },
     });
-  });
+  }));
 
-  router.post('/admin/deconnexion', (req, res) => {
+  router.post('/admin/deconnexion', ah(async (req, res) => {
     clearSessionCookie(req, res);
     res.json({ success: true });
-  });
+  }));
 
-  router.post('/admin/mot-de-passe-oublie', async (req, res) => {
+  router.post('/admin/mot-de-passe-oublie', ah(async (req, res) => {
     const parsed = passwordForgotSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: 'Adresse courriel invalide.' });
       return;
     }
     const email = parsed.data.email.toLowerCase();
-    const user = db.prepare('SELECT id, nom, email FROM users WHERE email = ? AND actif = 1').get(email) as
+    const user = (await db.one('SELECT id, nom, email FROM users WHERE email = $1 AND actif = 1', [email])) as
       | { id: string; nom: string; email: string }
       | undefined;
 
@@ -710,10 +636,8 @@ export function createApiRouter(): Router {
       const rawToken = crypto.randomBytes(24).toString('hex');
       const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-      db.prepare(
-        `INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, used, created_at)
-         VALUES (?, ?, ?, 0, ?)`,
-      ).run(tokenHash, user.id, expiresAt, nowIso());
+      (await db.run(`INSERT INTO password_reset_tokens (token_hash, user_id, expires_at, used, created_at)
+                    VALUES ($1, $2, $3, 0, $4)`, [tokenHash, user.id, expiresAt, nowIso()]));
 
       await dispatchTransactionalEmail({
         to: [user.email],
@@ -727,18 +651,16 @@ export function createApiRouter(): Router {
       success: true,
       message: 'Si ce courriel est associé à un compte actif, les instructions de réinitialisation ont été envoyées.',
     });
-  });
+  }));
 
-  router.post('/admin/reinitialiser-mot-de-passe', async (req, res) => {
+  router.post('/admin/reinitialiser-mot-de-passe', ah(async (req, res) => {
     const parsed = passwordResetSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Données invalides.' });
       return;
     }
     const tokenHash = crypto.createHash('sha256').update(parsed.data.token).digest('hex');
-    const row = db
-      .prepare('SELECT token_hash, user_id, expires_at, used FROM password_reset_tokens WHERE token_hash = ?')
-      .get(tokenHash) as
+    const row = (await db.one('SELECT token_hash, user_id, expires_at, used FROM password_reset_tokens WHERE token_hash = $1', [tokenHash])) as
       | { token_hash: string; user_id: string; expires_at: string; used: number }
       | undefined;
 
@@ -748,32 +670,30 @@ export function createApiRouter(): Router {
     }
 
     const newHash = await hashPasswordArgon2id(parsed.data.password);
-    db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(newHash, nowIso(), row.user_id);
-    db.prepare('UPDATE password_reset_tokens SET used = 1 WHERE token_hash = ?').run(tokenHash);
+    (await db.run('UPDATE users SET password_hash = $1, updated_at = $2 WHERE id = $3', [newHash, nowIso(), row.user_id]));
+    (await db.run('UPDATE password_reset_tokens SET used = 1 WHERE token_hash = $1', [tokenHash]));
 
     res.json({ success: true, message: 'Mot de passe mis à jour avec succès.' });
-  });
+  }));
 
-  router.get('/admin/me', requireAuth, (req: AuthenticatedRequest, res) => {
+  router.get('/admin/me', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
     res.json({ user: req.adminUser });
-  });
+  }));
 
   // Admin Users management (Admin role only)
-  router.get('/admin/utilisateurs', requireAuth, requireAdmin, (_req, res) => {
-    const users = db
-      .prepare('SELECT id, email, nom, role, actif, created_at, updated_at FROM users ORDER BY created_at ASC')
-      .all();
+  router.get('/admin/utilisateurs', requireAuth, requireAdmin, ah(async (_req, res) => {
+    const users = (await db.all('SELECT id, email, nom, role, actif, created_at, updated_at FROM users ORDER BY created_at ASC'));
     res.json({ users });
-  });
+  }));
 
-  router.post('/admin/utilisateurs', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+  router.post('/admin/utilisateurs', requireAuth, requireAdmin, ah(async (req: AuthenticatedRequest, res) => {
     const parsed = userCreateSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Données invalides.' });
       return;
     }
     const email = parsed.data.email.toLowerCase();
-    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+    const existing = (await db.one('SELECT id FROM users WHERE email = $1', [email]));
     if (existing) {
       res.status(409).json({ error: 'Un compte avec ce courriel existe déjà.' });
       return;
@@ -782,12 +702,10 @@ export function createApiRouter(): Router {
     const id = crypto.randomUUID();
     const now = nowIso();
     const hash = await hashPasswordArgon2id(parsed.data.password);
-    db.prepare(
-      `INSERT INTO users (id, email, password_hash, nom, role, actif, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
-    ).run(id, email, hash, parsed.data.nom, parsed.data.role, now, now);
+    (await db.run(`INSERT INTO users (id, email, password_hash, nom, role, actif, created_at, updated_at)
+                  VALUES ($1, $2, $3, $4, $5, 1, $6, $7)`, [id, email, hash, parsed.data.nom, parsed.data.role, now, now]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'creation',
@@ -797,16 +715,16 @@ export function createApiRouter(): Router {
     });
 
     res.status(201).json({ id, email, nom: parsed.data.nom, role: parsed.data.role, actif: 1 });
-  });
+  }));
 
-  router.patch('/admin/utilisateurs/:id', requireAuth, requireAdmin, async (req: AuthenticatedRequest, res) => {
+  router.patch('/admin/utilisateurs/:id', requireAuth, requireAdmin, ah(async (req: AuthenticatedRequest, res) => {
     const parsed = userUpdateSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Données invalides.' });
       return;
     }
 
-    const existing = db.prepare('SELECT id, nom, role, actif FROM users WHERE id = ?').get(req.params.id) as
+    const existing = (await db.one('SELECT id, nom, role, actif FROM users WHERE id = $1', [req.params.id])) as
       | { id: string; nom: string; role: string; actif: number }
       | undefined;
     if (!existing) {
@@ -826,25 +744,21 @@ export function createApiRouter(): Router {
 
     if (parsed.data.password) {
       const newHash = await hashPasswordArgon2id(parsed.data.password);
-      db.prepare('UPDATE users SET nom = ?, role = ?, actif = ?, password_hash = ?, updated_at = ? WHERE id = ?').run(
-        newNom,
+      (await db.run('UPDATE users SET nom = $1, role = $2, actif = $3, password_hash = $4, updated_at = $5 WHERE id = $6', [newNom,
         newRole,
         newActif,
         newHash,
         now,
-        req.params.id,
-      );
+        req.params.id,]));
     } else {
-      db.prepare('UPDATE users SET nom = ?, role = ?, actif = ?, updated_at = ? WHERE id = ?').run(
-        newNom,
+      (await db.run('UPDATE users SET nom = $1, role = $2, actif = $3, updated_at = $4 WHERE id = $5', [newNom,
         newRole,
         newActif,
         now,
-        req.params.id,
-      );
+        req.params.id,]));
     }
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'modification',
@@ -854,31 +768,25 @@ export function createApiRouter(): Router {
     });
 
     res.json({ success: true });
-  });
+  }));
 
   // ==========================================
   // MODULE 2 : VUE D'ENSEMBLE
   // ==========================================
-  router.get('/admin/dashboard', requireAuth, (_req, res) => {
-    const newMessages = (db.prepare("SELECT COUNT(*) as c FROM message_contact WHERE statut = 'nouveau'").get() as { c: number }).c;
-    const totalMessages = (db.prepare('SELECT COUNT(*) as c FROM message_contact').get() as { c: number }).c;
-    const publishedFamilies = (db.prepare('SELECT COUNT(*) as c FROM famille_service WHERE deleted_at IS NULL AND publie = 1').get() as { c: number }).c;
-    const totalFamilies = (db.prepare('SELECT COUNT(*) as c FROM famille_service WHERE deleted_at IS NULL').get() as { c: number }).c;
-    const publishedServices = (db.prepare('SELECT COUNT(*) as c FROM sous_service WHERE deleted_at IS NULL AND publie = 1').get() as { c: number }).c;
-    const totalServices = (db.prepare('SELECT COUNT(*) as c FROM sous_service WHERE deleted_at IS NULL').get() as { c: number }).c;
-    const publishedGallery = (db.prepare('SELECT COUNT(*) as c FROM item_galerie WHERE deleted_at IS NULL AND publie = 1').get() as { c: number }).c;
-    const totalMedia = (db.prepare('SELECT COUNT(*) as c FROM media').get() as { c: number }).c;
-    const recentMedia = db.prepare('SELECT id, type, url, nom_fichier, texte_alternatif, created_at FROM media ORDER BY created_at DESC LIMIT 6').all();
-    const recentMessages = db
-      .prepare('SELECT id, nom, organisation, famille_service, sujet, statut, created_at FROM message_contact ORDER BY created_at DESC LIMIT 5')
-      .all();
-    const recentAudit = db
-      .prepare('SELECT id, utilisateur_nom, action, entite, entite_id, created_at FROM journal_audit ORDER BY created_at DESC LIMIT 8')
-      .all();
+  router.get('/admin/dashboard', requireAuth, ah(async (_req, res) => {
+    const newMessages = ((await db.one("SELECT COUNT(*) as c FROM message_contact WHERE statut = 'nouveau'")) as { c: number }).c;
+    const totalMessages = ((await db.one('SELECT COUNT(*) as c FROM message_contact')) as { c: number }).c;
+    const publishedFamilies = ((await db.one('SELECT COUNT(*) as c FROM famille_service WHERE deleted_at IS NULL AND publie = 1')) as { c: number }).c;
+    const totalFamilies = ((await db.one('SELECT COUNT(*) as c FROM famille_service WHERE deleted_at IS NULL')) as { c: number }).c;
+    const publishedServices = ((await db.one('SELECT COUNT(*) as c FROM sous_service WHERE deleted_at IS NULL AND publie = 1')) as { c: number }).c;
+    const totalServices = ((await db.one('SELECT COUNT(*) as c FROM sous_service WHERE deleted_at IS NULL')) as { c: number }).c;
+    const publishedGallery = ((await db.one('SELECT COUNT(*) as c FROM item_galerie WHERE deleted_at IS NULL AND publie = 1')) as { c: number }).c;
+    const totalMedia = ((await db.one('SELECT COUNT(*) as c FROM media')) as { c: number }).c;
+    const recentMedia = (await db.all('SELECT id, type, url, nom_fichier, texte_alternatif, created_at FROM media ORDER BY created_at DESC LIMIT 6'));
+    const recentMessages = (await db.all('SELECT id, nom, organisation, famille_service, sujet, statut, created_at FROM message_contact ORDER BY created_at DESC LIMIT 5'));
+    const recentAudit = (await db.all('SELECT id, utilisateur_nom, action, entite, entite_id, created_at FROM journal_audit ORDER BY created_at DESC LIMIT 8'));
 
-    const chatbotRow = db
-      .prepare('SELECT valeur_json FROM parametre_site WHERE cle = ?')
-      .get('chatbot_config') as { valeur_json: string } | undefined;
+    const chatbotRow = (await db.one('SELECT valeur_json FROM parametre_site WHERE cle = $1', ['chatbot_config'])) as { valeur_json: string } | undefined;
     const chatbotCfg: ChatbotConfig = chatbotRow
       ? (JSON.parse(chatbotRow.valeur_json) as ChatbotConfig)
       : DEFAULT_CHATBOT_CONFIG;
@@ -903,21 +811,17 @@ export function createApiRouter(): Router {
       recentMessages,
       recentAudit,
     });
-  });
+  }));
 
   // ==========================================
   // MODULE 3 : SERVICES (Familles & Sous-services)
   // ==========================================
-  router.get('/admin/familles', requireAuth, (_req, res) => {
-    const mediaMap = getMediaMap();
-    const rows = db
-      .prepare(
-        `SELECT f.*, (SELECT COUNT(*) FROM sous_service s WHERE s.famille_id = f.id AND s.deleted_at IS NULL) as sous_services_count
-         FROM famille_service f
-         WHERE f.deleted_at IS NULL
-         ORDER BY f.position ASC, f.nom ASC`,
-      )
-      .all() as Array<Record<string, unknown>>;
+  router.get('/admin/familles', requireAuth, ah(async (_req, res) => {
+    const mediaMap = await getMediaMap();
+    const rows = (await db.all(`SELECT f.*, (SELECT COUNT(*) FROM sous_service s WHERE s.famille_id = f.id AND s.deleted_at IS NULL) as sous_services_count
+                               FROM famille_service f
+                               WHERE f.deleted_at IS NULL
+                               ORDER BY f.position ASC, f.nom ASC`)) as Array<Record<string, unknown>>;
 
     res.json({
       familles: rows.map((f) => ({
@@ -926,9 +830,9 @@ export function createApiRouter(): Router {
         media_couverture: f.media_couverture_id ? mediaMap.get(String(f.media_couverture_id)) ?? null : null,
       })),
     });
-  });
+  }));
 
-  router.post('/admin/familles', requireAuth, (req: AuthenticatedRequest, res) => {
+  router.post('/admin/familles', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
     const parsed = familleInputSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Données invalides.' });
@@ -937,23 +841,21 @@ export function createApiRouter(): Router {
 
     const d = parsed.data;
     const slug = d.slug || slugify(d.nom);
-    const conflict = db.prepare('SELECT id FROM famille_service WHERE slug = ? AND deleted_at IS NULL').get(slug);
+    const conflict = (await db.one('SELECT id FROM famille_service WHERE slug = $1 AND deleted_at IS NULL', [slug]));
     if (conflict) {
       res.status(409).json({ error: 'Une famille avec ce slug existe déjà.' });
       return;
     }
 
-    const maxPos = (db.prepare('SELECT COALESCE(MAX(position), 0) as m FROM famille_service WHERE deleted_at IS NULL').get() as { m: number }).m;
+    const maxPos = ((await db.one('SELECT COALESCE(MAX(position), 0) as m FROM famille_service WHERE deleted_at IS NULL')) as { m: number }).m;
     const id = crypto.randomUUID();
     const now = nowIso();
     const publie = d.publie !== undefined ? (d.publie ? 1 : 0) : 0;
 
-    db.prepare(
-      `INSERT INTO famille_service (id, slug, nom, pole, position, resume, description_longue, media_couverture_id, publie, deleted_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
-    ).run(id, slug, d.nom, d.pole, d.position ?? maxPos + 1, d.resume, d.description_longue, d.media_couverture_id ?? null, publie, now, now);
+    (await db.run(`INSERT INTO famille_service (id, slug, nom, pole, position, resume, description_longue, media_couverture_id, publie, deleted_at, created_at, updated_at)
+                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULL, $10, $11)`, [id, slug, d.nom, d.pole, d.position ?? maxPos + 1, d.resume, d.description_longue, d.media_couverture_id ?? null, publie, now, now]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'creation',
@@ -963,19 +865,25 @@ export function createApiRouter(): Router {
     });
 
     res.status(201).json({ id, slug });
-  });
+  }));
 
-  router.patch('/admin/familles/reorder', requireAuth, (req: AuthenticatedRequest, res) => {
+  router.patch('/admin/familles/reorder', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
     const ids = Array.isArray(req.body?.ids) ? (req.body.ids as string[]) : null;
     if (!ids || ids.length === 0) {
       res.status(400).json({ error: 'Liste ordonnée requise.' });
       return;
     }
-    const stmt = db.prepare('UPDATE famille_service SET position = ?, updated_at = ? WHERE id = ?');
     const now = nowIso();
-    ids.forEach((id, idx) => stmt.run(idx + 1, now, id));
+    // Une seule requête : le réordonnancement s'applique entièrement ou pas du tout.
+    await db.run(
+      `UPDATE famille_service AS f
+       SET position = p.position, updated_at = $1
+       FROM unnest($2::uuid[], $3::int[]) AS p(id, position)
+       WHERE f.id = p.id`,
+      [now, ids, ids.map((_id, idx) => idx + 1)],
+    );
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'modification',
@@ -984,10 +892,10 @@ export function createApiRouter(): Router {
       details: { count: ids.length },
     });
     res.json({ success: true });
-  });
+  }));
 
-  router.patch('/admin/familles/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT * FROM famille_service WHERE id = ? AND deleted_at IS NULL').get(req.params.id) as
+  router.patch('/admin/familles/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT * FROM famille_service WHERE id = $1 AND deleted_at IS NULL', [req.params.id])) as
       | Record<string, unknown>
       | undefined;
     if (!existing) {
@@ -1005,12 +913,9 @@ export function createApiRouter(): Router {
     const now = nowIso();
     const nextPublie = d.publie !== undefined ? (d.publie ? 1 : 0) : Number(existing.publie);
 
-    db.prepare(
-      `UPDATE famille_service
-       SET nom = ?, slug = ?, pole = ?, position = ?, resume = ?, description_longue = ?, media_couverture_id = ?, publie = ?, updated_at = ?
-       WHERE id = ?`,
-    ).run(
-      d.nom ?? String(existing.nom),
+    (await db.run(`UPDATE famille_service
+                  SET nom = $1, slug = $2, pole = $3, position = $4, resume = $5, description_longue = $6, media_couverture_id = $7, publie = $8, updated_at = $9
+                  WHERE id = $10`, [d.nom ?? String(existing.nom),
       d.slug ?? String(existing.slug),
       d.pole ?? String(existing.pole),
       d.position ?? Number(existing.position),
@@ -1019,8 +924,7 @@ export function createApiRouter(): Router {
       d.media_couverture_id !== undefined ? d.media_couverture_id : (existing.media_couverture_id as string | null),
       nextPublie,
       now,
-      String(req.params.id),
-    );
+      String(req.params.id),]));
 
     const action =
       d.publie !== undefined && d.publie !== (existing.publie === 1)
@@ -1029,7 +933,7 @@ export function createApiRouter(): Router {
           : 'depublication'
         : 'modification';
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action,
@@ -1039,10 +943,10 @@ export function createApiRouter(): Router {
     });
 
     res.json({ success: true });
-  });
+  }));
 
-  router.delete('/admin/familles/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT id, nom FROM famille_service WHERE id = ? AND deleted_at IS NULL').get(req.params.id) as
+  router.delete('/admin/familles/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT id, nom FROM famille_service WHERE id = $1 AND deleted_at IS NULL', [req.params.id])) as
       | { id: string; nom: string }
       | undefined;
     if (!existing) {
@@ -1050,22 +954,18 @@ export function createApiRouter(): Router {
       return;
     }
 
-    const countRow = db
-      .prepare('SELECT COUNT(*) as c FROM sous_service WHERE famille_id = ? AND deleted_at IS NULL')
-      .get(req.params.id) as { c: number };
+    const countRow = (await db.one('SELECT COUNT(*) as c FROM sous_service WHERE famille_id = $1 AND deleted_at IS NULL', [req.params.id])) as { c: number };
     const guard = canDeleteFamily(countRow.c);
     if (!guard.allowed) {
       res.status(409).json({ error: guard.reason });
       return;
     }
 
-    db.prepare('UPDATE famille_service SET deleted_at = ?, publie = 0, updated_at = ? WHERE id = ?').run(
+    (await db.run('UPDATE famille_service SET deleted_at = $1, publie = 0, updated_at = $2 WHERE id = $3', [nowIso(),
       nowIso(),
-      nowIso(),
-      req.params.id,
-    );
+      req.params.id,]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'suppression',
@@ -1075,31 +975,23 @@ export function createApiRouter(): Router {
     });
 
     res.json({ success: true });
-  });
+  }));
 
-  router.get('/admin/sous-services', requireAuth, (req, res) => {
-    const mediaMap = getMediaMap();
+  router.get('/admin/sous-services', requireAuth, ah(async (req, res) => {
+    const mediaMap = await getMediaMap();
     const familleId = typeof req.query.famille_id === 'string' ? req.query.famille_id : '';
     const rows = (
       familleId
-        ? db
-            .prepare(
-              `SELECT s.*, f.nom as famille_nom, f.slug as famille_slug
-               FROM sous_service s
-               JOIN famille_service f ON f.id = s.famille_id
-               WHERE s.deleted_at IS NULL AND s.famille_id = ?
-               ORDER BY s.position ASC, s.nom ASC`,
-            )
-            .all(familleId)
-        : db
-            .prepare(
-              `SELECT s.*, f.nom as famille_nom, f.slug as famille_slug
-               FROM sous_service s
-               JOIN famille_service f ON f.id = s.famille_id
-               WHERE s.deleted_at IS NULL
-               ORDER BY f.position ASC, s.position ASC, s.nom ASC`,
-            )
-            .all()
+        ? (await db.all(`SELECT s.*, f.nom as famille_nom, f.slug as famille_slug
+                        FROM sous_service s
+                        JOIN famille_service f ON f.id = s.famille_id
+                        WHERE s.deleted_at IS NULL AND s.famille_id = $1
+                        ORDER BY s.position ASC, s.nom ASC`, [familleId]))
+        : (await db.all(`SELECT s.*, f.nom as famille_nom, f.slug as famille_slug
+                        FROM sous_service s
+                        JOIN famille_service f ON f.id = s.famille_id
+                        WHERE s.deleted_at IS NULL
+                        ORDER BY f.position ASC, s.position ASC, s.nom ASC`))
     ) as Array<Record<string, unknown>>;
 
     res.json({
@@ -1124,9 +1016,9 @@ export function createApiRouter(): Router {
         };
       }),
     });
-  });
+  }));
 
-  router.post('/admin/sous-services', requireAuth, (req: AuthenticatedRequest, res) => {
+  router.post('/admin/sous-services', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
     const parsed = sousServiceInputSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Données invalides.' });
@@ -1134,29 +1026,22 @@ export function createApiRouter(): Router {
     }
     const d = parsed.data;
     const slug = d.slug || slugify(d.nom);
-    const conflict = db
-      .prepare('SELECT id FROM sous_service WHERE famille_id = ? AND slug = ? AND deleted_at IS NULL')
-      .get(d.famille_id, slug);
+    const conflict = (await db.one('SELECT id FROM sous_service WHERE famille_id = $1 AND slug = $2 AND deleted_at IS NULL', [d.famille_id, slug]));
     if (conflict) {
       res.status(409).json({ error: 'Un sous-service avec ce slug existe déjà dans cette famille.' });
       return;
     }
 
     const maxPos = (
-      db
-        .prepare('SELECT COALESCE(MAX(position), 0) as m FROM sous_service WHERE famille_id = ? AND deleted_at IS NULL')
-        .get(d.famille_id) as { m: number }
+      (await db.one('SELECT COALESCE(MAX(position), 0) as m FROM sous_service WHERE famille_id = $1 AND deleted_at IS NULL', [d.famille_id])) as { m: number }
     ).m;
 
     const id = crypto.randomUUID();
     const now = nowIso();
     const publie = d.publie !== undefined ? (d.publie ? 1 : 0) : 0;
 
-    db.prepare(
-      `INSERT INTO sous_service (id, famille_id, slug, nom, description, options_json, usages_json, images_json, associes_json, position, publie, deleted_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
-    ).run(
-      id,
+    (await db.run(`INSERT INTO sous_service (id, famille_id, slug, nom, description, options_json, usages_json, images_json, associes_json, position, publie, deleted_at, created_at, updated_at)
+                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NULL, $12, $13)`, [id,
       d.famille_id,
       slug,
       d.nom,
@@ -1168,10 +1053,9 @@ export function createApiRouter(): Router {
       d.position ?? maxPos + 1,
       publie,
       now,
-      now,
-    );
+      now,]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'creation',
@@ -1181,19 +1065,25 @@ export function createApiRouter(): Router {
     });
 
     res.status(201).json({ id, slug });
-  });
+  }));
 
-  router.patch('/admin/sous-services/reorder', requireAuth, (req: AuthenticatedRequest, res) => {
+  router.patch('/admin/sous-services/reorder', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
     const ids = Array.isArray(req.body?.ids) ? (req.body.ids as string[]) : null;
     if (!ids || ids.length === 0) {
       res.status(400).json({ error: 'Liste ordonnée requise.' });
       return;
     }
-    const stmt = db.prepare('UPDATE sous_service SET position = ?, updated_at = ? WHERE id = ?');
     const now = nowIso();
-    ids.forEach((id, idx) => stmt.run(idx + 1, now, id));
+    // Une seule requête : le réordonnancement s'applique entièrement ou pas du tout.
+    await db.run(
+      `UPDATE sous_service AS s
+       SET position = p.position, updated_at = $1
+       FROM unnest($2::uuid[], $3::int[]) AS p(id, position)
+       WHERE s.id = p.id`,
+      [now, ids, ids.map((_id, idx) => idx + 1)],
+    );
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'modification',
@@ -1202,10 +1092,10 @@ export function createApiRouter(): Router {
       details: { count: ids.length },
     });
     res.json({ success: true });
-  });
+  }));
 
-  router.patch('/admin/sous-services/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT * FROM sous_service WHERE id = ? AND deleted_at IS NULL').get(req.params.id) as
+  router.patch('/admin/sous-services/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT * FROM sous_service WHERE id = $1 AND deleted_at IS NULL', [req.params.id])) as
       | Record<string, unknown>
       | undefined;
     if (!existing) {
@@ -1222,12 +1112,9 @@ export function createApiRouter(): Router {
     const now = nowIso();
     const nextPublie = d.publie !== undefined ? (d.publie ? 1 : 0) : Number(existing.publie);
 
-    db.prepare(
-      `UPDATE sous_service
-       SET famille_id = ?, slug = ?, nom = ?, description = ?, options_json = ?, usages_json = ?, images_json = ?, associes_json = ?, position = ?, publie = ?, updated_at = ?
-       WHERE id = ?`,
-    ).run(
-      d.famille_id ?? String(existing.famille_id),
+    (await db.run(`UPDATE sous_service
+                  SET famille_id = $1, slug = $2, nom = $3, description = $4, options_json = $5, usages_json = $6, images_json = $7, associes_json = $8, position = $9, publie = $10, updated_at = $11
+                  WHERE id = $12`, [d.famille_id ?? String(existing.famille_id),
       d.slug ?? String(existing.slug),
       d.nom ?? String(existing.nom),
       d.description ?? String(existing.description),
@@ -1238,8 +1125,7 @@ export function createApiRouter(): Router {
       d.position ?? Number(existing.position),
       nextPublie,
       now,
-      String(req.params.id),
-    );
+      String(req.params.id),]));
 
     const action =
       d.publie !== undefined && d.publie !== (existing.publie === 1)
@@ -1248,7 +1134,7 @@ export function createApiRouter(): Router {
           : 'depublication'
         : 'modification';
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action,
@@ -1258,10 +1144,10 @@ export function createApiRouter(): Router {
     });
 
     res.json({ success: true });
-  });
+  }));
 
-  router.delete('/admin/sous-services/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT id, nom FROM sous_service WHERE id = ? AND deleted_at IS NULL').get(req.params.id) as
+  router.delete('/admin/sous-services/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT id, nom FROM sous_service WHERE id = $1 AND deleted_at IS NULL', [req.params.id])) as
       | { id: string; nom: string }
       | undefined;
     if (!existing) {
@@ -1269,13 +1155,11 @@ export function createApiRouter(): Router {
       return;
     }
 
-    db.prepare('UPDATE sous_service SET deleted_at = ?, publie = 0, updated_at = ? WHERE id = ?').run(
+    (await db.run('UPDATE sous_service SET deleted_at = $1, publie = 0, updated_at = $2 WHERE id = $3', [nowIso(),
       nowIso(),
-      nowIso(),
-      req.params.id,
-    );
+      req.params.id,]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'suppression',
@@ -1285,29 +1169,25 @@ export function createApiRouter(): Router {
     });
 
     res.json({ success: true });
-  });
+  }));
 
   // ==========================================
   // MODULE 4 : GALERIE & ALBUMS
   // ==========================================
-  router.get('/admin/albums', requireAuth, (_req, res) => {
-    const albums = db
-      .prepare(
-        `SELECT a.*, f.nom as famille_nom,
-          (SELECT COUNT(*) FROM item_galerie i WHERE i.album_id = a.id AND i.deleted_at IS NULL) as items_count
-         FROM album_galerie a
-         LEFT JOIN famille_service f ON f.id = a.famille_id
-         WHERE a.deleted_at IS NULL
-         ORDER BY a.position ASC, a.nom ASC`,
-      )
-      .all() as Array<Record<string, unknown>>;
+  router.get('/admin/albums', requireAuth, ah(async (_req, res) => {
+    const albums = (await db.all(`SELECT a.*, f.nom as famille_nom,
+                                 (SELECT COUNT(*) FROM item_galerie i WHERE i.album_id = a.id AND i.deleted_at IS NULL) as items_count
+                                FROM album_galerie a
+                                LEFT JOIN famille_service f ON f.id = a.famille_id
+                                WHERE a.deleted_at IS NULL
+                                ORDER BY a.position ASC, a.nom ASC`)) as Array<Record<string, unknown>>;
 
     res.json({
       albums: albums.map((a) => ({ ...a, publie: a.publie === 1 })),
     });
-  });
+  }));
 
-  router.post('/admin/albums', requireAuth, (req: AuthenticatedRequest, res) => {
+  router.post('/admin/albums', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
     const parsed = albumInputSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Données invalides.' });
@@ -1317,15 +1197,13 @@ export function createApiRouter(): Router {
     const slug = d.slug || slugify(d.nom);
     const id = crypto.randomUUID();
     const now = nowIso();
-    const maxPos = (db.prepare('SELECT COALESCE(MAX(position), 0) as m FROM album_galerie WHERE deleted_at IS NULL').get() as { m: number }).m;
+    const maxPos = ((await db.one('SELECT COALESCE(MAX(position), 0) as m FROM album_galerie WHERE deleted_at IS NULL')) as { m: number }).m;
     const publie = d.publie !== undefined ? (d.publie ? 1 : 0) : 0;
 
-    db.prepare(
-      `INSERT INTO album_galerie (id, slug, nom, famille_id, position, publie, deleted_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
-    ).run(id, slug, d.nom, d.famille_id ?? null, d.position ?? maxPos + 1, publie, now, now);
+    (await db.run(`INSERT INTO album_galerie (id, slug, nom, famille_id, position, publie, deleted_at, created_at, updated_at)
+                  VALUES ($1, $2, $3, $4, $5, $6, NULL, $7, $8)`, [id, slug, d.nom, d.famille_id ?? null, d.position ?? maxPos + 1, publie, now, now]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'creation',
@@ -1335,10 +1213,10 @@ export function createApiRouter(): Router {
     });
 
     res.status(201).json({ id, slug });
-  });
+  }));
 
-  router.patch('/admin/albums/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT * FROM album_galerie WHERE id = ? AND deleted_at IS NULL').get(req.params.id) as
+  router.patch('/admin/albums/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT * FROM album_galerie WHERE id = $1 AND deleted_at IS NULL', [req.params.id])) as
       | Record<string, unknown>
       | undefined;
     if (!existing) {
@@ -1352,19 +1230,15 @@ export function createApiRouter(): Router {
     }
     const d = parsed.data;
     const nextPublie = d.publie !== undefined ? (d.publie ? 1 : 0) : Number(existing.publie);
-    db.prepare(
-      `UPDATE album_galerie SET nom = ?, slug = ?, famille_id = ?, position = ?, publie = ?, updated_at = ? WHERE id = ?`,
-    ).run(
-      d.nom ?? String(existing.nom),
+    (await db.run(`UPDATE album_galerie SET nom = $1, slug = $2, famille_id = $3, position = $4, publie = $5, updated_at = $6 WHERE id = $7`, [d.nom ?? String(existing.nom),
       d.slug ?? String(existing.slug),
       d.famille_id !== undefined ? d.famille_id : (existing.famille_id as string | null),
       d.position ?? Number(existing.position),
       nextPublie,
       nowIso(),
-      String(req.params.id),
-    );
+      String(req.params.id),]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: d.publie !== undefined && d.publie !== (existing.publie === 1) ? (d.publie ? 'publication' : 'depublication') : 'modification',
@@ -1374,23 +1248,23 @@ export function createApiRouter(): Router {
     });
 
     res.json({ success: true });
-  });
+  }));
 
-  router.delete('/admin/albums/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT id, nom FROM album_galerie WHERE id = ? AND deleted_at IS NULL').get(req.params.id) as
+  router.delete('/admin/albums/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT id, nom FROM album_galerie WHERE id = $1 AND deleted_at IS NULL', [req.params.id])) as
       | { id: string; nom: string }
       | undefined;
     if (!existing) {
       res.status(404).json({ error: 'Album introuvable.' });
       return;
     }
-    const count = (db.prepare('SELECT COUNT(*) as c FROM item_galerie WHERE album_id = ? AND deleted_at IS NULL').get(req.params.id) as { c: number }).c;
+    const count = ((await db.one('SELECT COUNT(*) as c FROM item_galerie WHERE album_id = $1 AND deleted_at IS NULL', [req.params.id])) as { c: number }).c;
     if (count > 0) {
       res.status(409).json({ error: `Suppression refusée : cet album contient encore ${count} visuel(s).` });
       return;
     }
-    db.prepare('UPDATE album_galerie SET deleted_at = ?, publie = 0, updated_at = ? WHERE id = ?').run(nowIso(), nowIso(), req.params.id);
-    logAudit({
+    (await db.run('UPDATE album_galerie SET deleted_at = $1, publie = 0, updated_at = $2 WHERE id = $3', [nowIso(), nowIso(), req.params.id]));
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'suppression',
@@ -1399,20 +1273,16 @@ export function createApiRouter(): Router {
       details: { nom: existing.nom },
     });
     res.json({ success: true });
-  });
+  }));
 
-  router.get('/admin/galerie', requireAuth, (_req, res) => {
-    const mediaMap = getMediaMap();
-    const items = db
-      .prepare(
-        `SELECT i.*, f.nom as famille_nom, a.nom as album_nom
-         FROM item_galerie i
-         LEFT JOIN famille_service f ON f.id = i.famille_id
-         LEFT JOIN album_galerie a ON a.id = i.album_id
-         WHERE i.deleted_at IS NULL
-         ORDER BY i.position ASC, i.created_at DESC`,
-      )
-      .all() as Array<Record<string, unknown>>;
+  router.get('/admin/galerie', requireAuth, ah(async (_req, res) => {
+    const mediaMap = await getMediaMap();
+    const items = (await db.all(`SELECT i.*, f.nom as famille_nom, a.nom as album_nom
+                                FROM item_galerie i
+                                LEFT JOIN famille_service f ON f.id = i.famille_id
+                                LEFT JOIN album_galerie a ON a.id = i.album_id
+                                WHERE i.deleted_at IS NULL
+                                ORDER BY i.position ASC, i.created_at DESC`)) as Array<Record<string, unknown>>;
 
     res.json({
       items: items.map((i) => ({
@@ -1421,9 +1291,9 @@ export function createApiRouter(): Router {
         media: mediaMap.get(String(i.media_id)) ?? null,
       })),
     });
-  });
+  }));
 
-  router.post('/admin/galerie', requireAuth, (req: AuthenticatedRequest, res) => {
+  router.post('/admin/galerie', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
     const parsed = itemGalerieInputSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Données invalides.' });
@@ -1432,15 +1302,13 @@ export function createApiRouter(): Router {
     const d = parsed.data;
     const id = crypto.randomUUID();
     const now = nowIso();
-    const maxPos = (db.prepare('SELECT COALESCE(MAX(position), 0) as m FROM item_galerie WHERE deleted_at IS NULL').get() as { m: number }).m;
+    const maxPos = ((await db.one('SELECT COALESCE(MAX(position), 0) as m FROM item_galerie WHERE deleted_at IS NULL')) as { m: number }).m;
     const publie = d.publie !== undefined ? (d.publie ? 1 : 0) : 0;
 
-    db.prepare(
-      `INSERT INTO item_galerie (id, album_id, famille_id, media_id, titre, legende, position, publie, deleted_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
-    ).run(id, d.album_id ?? null, d.famille_id ?? null, d.media_id, d.titre, d.legende, d.position ?? maxPos + 1, publie, now, now);
+    (await db.run(`INSERT INTO item_galerie (id, album_id, famille_id, media_id, titre, legende, position, publie, deleted_at, created_at, updated_at)
+                  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NULL, $9, $10)`, [id, d.album_id ?? null, d.famille_id ?? null, d.media_id, d.titre, d.legende, d.position ?? maxPos + 1, publie, now, now]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'creation',
@@ -1450,10 +1318,10 @@ export function createApiRouter(): Router {
     });
 
     res.status(201).json({ id });
-  });
+  }));
 
-  router.patch('/admin/galerie/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT * FROM item_galerie WHERE id = ? AND deleted_at IS NULL').get(req.params.id) as
+  router.patch('/admin/galerie/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT * FROM item_galerie WHERE id = $1 AND deleted_at IS NULL', [req.params.id])) as
       | Record<string, unknown>
       | undefined;
     if (!existing) {
@@ -1467,10 +1335,7 @@ export function createApiRouter(): Router {
     }
     const d = parsed.data;
     const nextPublie = d.publie !== undefined ? (d.publie ? 1 : 0) : Number(existing.publie);
-    db.prepare(
-      `UPDATE item_galerie SET album_id = ?, famille_id = ?, media_id = ?, titre = ?, legende = ?, position = ?, publie = ?, updated_at = ? WHERE id = ?`,
-    ).run(
-      d.album_id !== undefined ? d.album_id : (existing.album_id as string | null),
+    (await db.run(`UPDATE item_galerie SET album_id = $1, famille_id = $2, media_id = $3, titre = $4, legende = $5, position = $6, publie = $7, updated_at = $8 WHERE id = $9`, [d.album_id !== undefined ? d.album_id : (existing.album_id as string | null),
       d.famille_id !== undefined ? d.famille_id : (existing.famille_id as string | null),
       d.media_id ?? String(existing.media_id),
       d.titre ?? String(existing.titre),
@@ -1478,10 +1343,9 @@ export function createApiRouter(): Router {
       d.position ?? Number(existing.position),
       nextPublie,
       nowIso(),
-      String(req.params.id),
-    );
+      String(req.params.id),]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: d.publie !== undefined && d.publie !== (existing.publie === 1) ? (d.publie ? 'publication' : 'depublication') : 'modification',
@@ -1491,18 +1355,18 @@ export function createApiRouter(): Router {
     });
 
     res.json({ success: true });
-  });
+  }));
 
-  router.delete('/admin/galerie/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT id, titre FROM item_galerie WHERE id = ? AND deleted_at IS NULL').get(req.params.id) as
+  router.delete('/admin/galerie/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT id, titre FROM item_galerie WHERE id = $1 AND deleted_at IS NULL', [req.params.id])) as
       | { id: string; titre: string }
       | undefined;
     if (!existing) {
       res.status(404).json({ error: 'Élément introuvable.' });
       return;
     }
-    db.prepare('UPDATE item_galerie SET deleted_at = ?, publie = 0, updated_at = ? WHERE id = ?').run(nowIso(), nowIso(), req.params.id);
-    logAudit({
+    (await db.run('UPDATE item_galerie SET deleted_at = $1, publie = 0, updated_at = $2 WHERE id = $3', [nowIso(), nowIso(), req.params.id]));
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'suppression',
@@ -1511,23 +1375,21 @@ export function createApiRouter(): Router {
       details: { titre: existing.titre },
     });
     res.json({ success: true });
-  });
+  }));
 
   // ==========================================
   // MODULE 5 : PAGE CONTACT (Paramètres)
   // ==========================================
-  router.patch('/admin/parametres', requireAuth, (req: AuthenticatedRequest, res) => {
+  router.patch('/admin/parametres', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
     const parsed = contactSettingsSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Paramètres invalides.' });
       return;
     }
-    db.prepare('UPDATE parametre_site SET valeur_json = ?, updated_at = ? WHERE cle = ?').run(
-      JSON.stringify(parsed.data),
+    (await db.run('UPDATE parametre_site SET valeur_json = $1, updated_at = $2 WHERE cle = $3', [JSON.stringify(parsed.data),
       nowIso(),
-      'contact_info',
-    );
-    logAudit({
+      'contact_info',]));
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'modification',
@@ -1536,39 +1398,33 @@ export function createApiRouter(): Router {
       details: { adresse: parsed.data.adresse },
     });
     res.json({ success: true, contact: parsed.data });
-  });
+  }));
 
-  router.get('/admin/vitrine', requireAuth, (_req, res) => {
-    const row = db
-      .prepare('SELECT valeur_json, updated_at FROM parametre_site WHERE cle = ?')
-      .get('vitrine_experience') as { valeur_json: string; updated_at: string } | undefined;
+  router.get('/admin/vitrine', requireAuth, ah(async (_req, res) => {
+    const row = (await db.one('SELECT valeur_json, updated_at FROM parametre_site WHERE cle = $1', ['vitrine_experience'])) as { valeur_json: string; updated_at: string } | undefined;
     const config = row ? JSON.parse(row.valeur_json) : DEFAULT_VITRINE_EXPERIENCE;
     res.json({ config, updated_at: row?.updated_at ?? null });
-  });
+  }));
 
-  router.patch('/admin/vitrine', requireAuth, (req: AuthenticatedRequest, res) => {
+  router.patch('/admin/vitrine', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
     const parsed = vitrineExperienceSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Configuration vitrine invalide.' });
       return;
     }
     const now = nowIso();
-    const exists = db.prepare('SELECT cle FROM parametre_site WHERE cle = ?').get('vitrine_experience');
+    const exists = (await db.one('SELECT cle FROM parametre_site WHERE cle = $1', ['vitrine_experience']));
     if (exists) {
-      db.prepare('UPDATE parametre_site SET valeur_json = ?, updated_at = ? WHERE cle = ?').run(
-        JSON.stringify(parsed.data),
+      (await db.run('UPDATE parametre_site SET valeur_json = $1, updated_at = $2 WHERE cle = $3', [JSON.stringify(parsed.data),
         now,
-        'vitrine_experience',
-      );
+        'vitrine_experience',]));
     } else {
-      db.prepare('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES (?, ?, ?)').run(
-        'vitrine_experience',
+      (await db.run('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES ($1, $2, $3)', ['vitrine_experience',
         JSON.stringify(parsed.data),
-        now,
-      );
+        now,]));
     }
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'modification',
@@ -1581,19 +1437,17 @@ export function createApiRouter(): Router {
       },
     });
     res.json({ success: true, config: parsed.data });
-  });
+  }));
 
-  router.get('/admin/chatbot', requireAuth, (_req, res) => {
-    const row = db
-      .prepare('SELECT valeur_json, updated_at FROM parametre_site WHERE cle = ?')
-      .get('chatbot_config') as { valeur_json: string; updated_at: string } | undefined;
+  router.get('/admin/chatbot', requireAuth, ah(async (_req, res) => {
+    const row = (await db.one('SELECT valeur_json, updated_at FROM parametre_site WHERE cle = $1', ['chatbot_config'])) as { valeur_json: string; updated_at: string } | undefined;
     const config: ChatbotConfig = row
       ? (JSON.parse(row.valeur_json) as ChatbotConfig)
       : DEFAULT_CHATBOT_CONFIG;
     res.json({ config, updated_at: row?.updated_at ?? null });
-  });
+  }));
 
-  router.patch('/admin/chatbot', requireAuth, (req: AuthenticatedRequest, res) => {
+  router.patch('/admin/chatbot', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
     const parsed = chatbotConfigSchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Configuration chatbot invalide.' });
@@ -1608,22 +1462,18 @@ export function createApiRouter(): Router {
       })),
     };
 
-    const exists = db.prepare('SELECT cle FROM parametre_site WHERE cle = ?').get('chatbot_config');
+    const exists = (await db.one('SELECT cle FROM parametre_site WHERE cle = $1', ['chatbot_config']));
     if (exists) {
-      db.prepare('UPDATE parametre_site SET valeur_json = ?, updated_at = ? WHERE cle = ?').run(
-        JSON.stringify(normalized),
+      (await db.run('UPDATE parametre_site SET valeur_json = $1, updated_at = $2 WHERE cle = $3', [JSON.stringify(normalized),
         now,
-        'chatbot_config',
-      );
+        'chatbot_config',]));
     } else {
-      db.prepare('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES (?, ?, ?)').run(
-        'chatbot_config',
+      (await db.run('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES ($1, $2, $3)', ['chatbot_config',
         JSON.stringify(normalized),
-        now,
-      );
+        now,]));
     }
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'modification',
@@ -1636,19 +1486,19 @@ export function createApiRouter(): Router {
       },
     });
     res.json({ success: true, config: normalized, updated_at: now });
-  });
+  }));
 
   // ==========================================
   // MODULE 6 : CONTENUS ÉDITORIAUX (Pages)
   // ==========================================
-  router.get('/admin/pages', requireAuth, (_req, res) => {
-    const pages = db.prepare('SELECT id, slug, titre, hero_titre, hero_sous_titre, media_id, publie, updated_at FROM page ORDER BY slug ASC').all();
+  router.get('/admin/pages', requireAuth, ah(async (_req, res) => {
+    const pages = (await db.all('SELECT id, slug, titre, hero_titre, hero_sous_titre, media_id, publie, updated_at FROM page ORDER BY slug ASC'));
     res.json({ pages });
-  });
+  }));
 
-  router.get('/admin/pages/:slug', requireAuth, (req, res) => {
-    const mediaMap = getMediaMap();
-    const page = db.prepare('SELECT * FROM page WHERE slug = ?').get(req.params.slug) as Record<string, unknown> | undefined;
+  router.get('/admin/pages/:slug', requireAuth, ah(async (req, res) => {
+    const mediaMap = await getMediaMap();
+    const page = (await db.one('SELECT * FROM page WHERE slug = $1', [req.params.slug])) as Record<string, unknown> | undefined;
     if (!page) {
       res.status(404).json({ error: 'Page introuvable.' });
       return;
@@ -1661,10 +1511,10 @@ export function createApiRouter(): Router {
         media: page.media_id ? mediaMap.get(String(page.media_id)) ?? null : null,
       },
     });
-  });
+  }));
 
-  router.patch('/admin/pages/:slug', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT * FROM page WHERE slug = ?').get(req.params.slug) as Record<string, unknown> | undefined;
+  router.patch('/admin/pages/:slug', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT * FROM page WHERE slug = $1', [req.params.slug])) as Record<string, unknown> | undefined;
     if (!existing) {
       res.status(404).json({ error: 'Page introuvable.' });
       return;
@@ -1675,20 +1525,16 @@ export function createApiRouter(): Router {
       return;
     }
     const d = parsed.data;
-    db.prepare(
-      `UPDATE page SET titre = ?, hero_titre = ?, hero_sous_titre = ?, contenu_json = ?, media_id = ?, publie = ?, updated_at = ? WHERE slug = ?`,
-    ).run(
-      d.titre,
+    (await db.run(`UPDATE page SET titre = $1, hero_titre = $2, hero_sous_titre = $3, contenu_json = $4, media_id = $5, publie = $6, updated_at = $7 WHERE slug = $8`, [d.titre,
       d.hero_titre,
       d.hero_sous_titre,
       JSON.stringify(d.contenu_json),
       d.media_id !== undefined ? d.media_id : (existing.media_id as string | null),
       d.publie !== undefined ? (d.publie ? 1 : 0) : Number(existing.publie),
       nowIso(),
-      String(req.params.slug),
-    );
+      String(req.params.slug),]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'modification',
@@ -1698,23 +1544,23 @@ export function createApiRouter(): Router {
     });
 
     res.json({ success: true });
-  });
+  }));
 
   // ==========================================
   // MODULE 7 : MESSAGERIE
   // ==========================================
-  router.get('/admin/messages', requireAuth, (req, res) => {
+  router.get('/admin/messages', requireAuth, ah(async (req, res) => {
     const statut = typeof req.query.statut === 'string' ? req.query.statut : '';
     const rows = statut && statut !== 'tous'
-      ? db.prepare('SELECT * FROM message_contact WHERE statut = ? ORDER BY created_at DESC').all(statut)
-      : db.prepare('SELECT * FROM message_contact ORDER BY created_at DESC').all();
+      ? (await db.all('SELECT * FROM message_contact WHERE statut = $1 ORDER BY created_at DESC', [statut]))
+      : (await db.all('SELECT * FROM message_contact ORDER BY created_at DESC'));
     res.json({ messages: rows });
-  });
+  }));
 
-  router.get('/admin/messages/export/csv', requireAuth, (req: AuthenticatedRequest, res) => {
-    const rows = db.prepare('SELECT * FROM message_contact ORDER BY created_at DESC').all() as unknown as ContactMessageExportRow[];
+  router.get('/admin/messages/export/csv', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const rows = (await db.all('SELECT * FROM message_contact ORDER BY created_at DESC')) as unknown as ContactMessageExportRow[];
     const csv = formatCsvMessages(rows);
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'export',
@@ -1725,10 +1571,10 @@ export function createApiRouter(): Router {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="concam-demandes-contact.csv"');
     res.send('\uFEFF' + csv);
-  });
+  }));
 
-  router.patch('/admin/messages/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT * FROM message_contact WHERE id = ?').get(req.params.id) as Record<string, unknown> | undefined;
+  router.patch('/admin/messages/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT * FROM message_contact WHERE id = $1', [req.params.id])) as Record<string, unknown> | undefined;
     if (!existing) {
       res.status(404).json({ error: 'Message introuvable.' });
       return;
@@ -1740,14 +1586,12 @@ export function createApiRouter(): Router {
     }
     const nextStatut = parsed.data.statut ?? String(existing.statut);
     const nextNotes = parsed.data.notes_internes !== undefined ? parsed.data.notes_internes : String(existing.notes_internes);
-    db.prepare('UPDATE message_contact SET statut = ?, notes_internes = ?, updated_at = ? WHERE id = ?').run(
-      nextStatut,
+    (await db.run('UPDATE message_contact SET statut = $1, notes_internes = $2, updated_at = $3 WHERE id = $4', [nextStatut,
       nextNotes,
       nowIso(),
-      req.params.id,
-    );
+      req.params.id,]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'modification',
@@ -1756,10 +1600,10 @@ export function createApiRouter(): Router {
       details: { statut: nextStatut },
     });
     res.json({ success: true });
-  });
+  }));
 
-  router.post('/admin/messages/:id/repondre', requireAuth, async (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT * FROM message_contact WHERE id = ?').get(req.params.id) as
+  router.post('/admin/messages/:id/repondre', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT * FROM message_contact WHERE id = $1', [req.params.id])) as
       | { id: string; courriel: string; nom: string; notes_internes: string }
       | undefined;
     if (!existing) {
@@ -1780,13 +1624,11 @@ export function createApiRouter(): Router {
 
     const noteLine = `[Réponse par ${req.adminUser!.nom} le ${new Date().toLocaleDateString('fr-FR')} — ${emailResult.status}]\n${parsed.data.message}`;
     const updatedNotes = existing.notes_internes ? `${existing.notes_internes}\n\n${noteLine}` : noteLine;
-    db.prepare("UPDATE message_contact SET statut = 'traite', notes_internes = ?, updated_at = ? WHERE id = ?").run(
-      updatedNotes,
+    (await db.run("UPDATE message_contact SET statut = 'traite', notes_internes = $1, updated_at = $2 WHERE id = $3", [updatedNotes,
       nowIso(),
-      req.params.id,
-    );
+      req.params.id,]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'modification',
@@ -1796,18 +1638,23 @@ export function createApiRouter(): Router {
     });
 
     res.json({ success: true, emailStatus: emailResult.status });
-  });
+  }));
 
-  router.delete('/admin/messages/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT id, nom FROM message_contact WHERE id = ?').get(req.params.id) as
-      | { id: string; nom: string }
+  router.delete('/admin/messages/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT id, nom, piece_jointe_url FROM message_contact WHERE id = $1', [req.params.id])) as
+      | { id: string; nom: string; piece_jointe_url: string | null }
       | undefined;
     if (!existing) {
       res.status(404).json({ error: 'Message introuvable.' });
       return;
     }
-    db.prepare('DELETE FROM message_contact WHERE id = ?').run(req.params.id);
-    logAudit({
+    await db.run('DELETE FROM message_contact WHERE id = $1', [req.params.id]);
+    // La pièce jointe est une donnée personnelle du demandeur : elle disparaît avec le message.
+    const pieceJointe = existing.piece_jointe_url?.replace('/uploads/', '');
+    if (pieceJointe && isUploadName(pieceJointe)) {
+      await deleteUpload(pieceJointe);
+    }
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'suppression',
@@ -1816,14 +1663,14 @@ export function createApiRouter(): Router {
       details: { nom: existing.nom, rgpd: true },
     });
     res.json({ success: true });
-  });
+  }));
 
   // ==========================================
   // MODULE 8 : MÉDIATHÈQUE
   // ==========================================
-  router.get('/admin/medias', requireAuth, (req, res) => {
+  router.get('/admin/medias', requireAuth, ah(async (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
-    const rows = db.prepare('SELECT * FROM media ORDER BY created_at DESC').all() as Array<Record<string, unknown>>;
+    const rows = (await db.all('SELECT * FROM media ORDER BY created_at DESC')) as Array<Record<string, unknown>>;
     const filtered = q
       ? rows.filter(
           (m) =>
@@ -1832,13 +1679,13 @@ export function createApiRouter(): Router {
         )
       : rows;
     res.json({ medias: filtered });
-  });
+  }));
 
   router.post(
     '/admin/medias',
     requireAuth,
     uploadMedia.single('file'),
-    (req: AuthenticatedRequest, res) => {
+    ah(async (req: AuthenticatedRequest, res) => {
       if (!req.file) {
         res.status(400).json({ error: 'Aucun fichier fourni.' });
         return;
@@ -1846,31 +1693,29 @@ export function createApiRouter(): Router {
 
       const check = validateUploadFile(req.file.mimetype, req.file.size, 'media');
       if (!check.valid || !check.mediaType) {
-        removeUploadedFileSafely(req.file.filename);
         res.status(400).json({ error: check.error ?? 'Fichier refusé.' });
         return;
       }
 
       const altText = typeof req.body?.texte_alternatif === 'string' ? req.body.texte_alternatif.trim() : '';
       if (altText.length < 2) {
-        removeUploadedFileSafely(req.file.filename);
         res.status(400).json({ error: 'Un texte alternatif descriptif est obligatoire pour l’accessibilité.' });
         return;
       }
 
       const id = crypto.randomUUID();
       const now = nowIso();
-      const url = `/uploads/${req.file.filename}`;
+      const name = makeUploadName(req.file.originalname);
+      await saveUpload(name, req.file.mimetype, req.file.buffer);
+      const url = `/uploads/${name}`;
       const nomFichier = typeof req.body?.nom_fichier === 'string' && req.body.nom_fichier.trim()
         ? req.body.nom_fichier.trim()
         : req.file.originalname;
 
-      db.prepare(
-        `INSERT INTO media (id, type, url, storage_key, nom_fichier, texte_alternatif, largeur, hauteur, poids, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?, ?)`,
-      ).run(id, check.mediaType, url, req.file.filename, nomFichier, altText, req.file.size, now, now);
+      (await db.run(`INSERT INTO media (id, type, url, storage_key, nom_fichier, texte_alternatif, largeur, hauteur, poids, created_at, updated_at)
+                    VALUES ($1, $2, $3, $4, $5, $6, NULL, NULL, $7, $8, $9)`, [id, check.mediaType, url, name, nomFichier, altText, req.file.size, now, now]));
 
-      logAudit({
+      await logAudit({
         utilisateurId: req.adminUser!.sub,
         utilisateurNom: req.adminUser!.nom,
         action: 'creation',
@@ -1890,11 +1735,11 @@ export function createApiRouter(): Router {
           created_at: now,
         },
       });
-    },
+    }),
   );
 
-  router.patch('/admin/medias/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT * FROM media WHERE id = ?').get(req.params.id) as Record<string, unknown> | undefined;
+  router.patch('/admin/medias/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT * FROM media WHERE id = $1', [req.params.id])) as Record<string, unknown> | undefined;
     if (!existing) {
       res.status(404).json({ error: 'Média introuvable.' });
       return;
@@ -1906,14 +1751,12 @@ export function createApiRouter(): Router {
     }
     const nextNom = parsed.data.nom_fichier ?? String(existing.nom_fichier);
     const nextAlt = parsed.data.texte_alternatif ?? String(existing.texte_alternatif);
-    db.prepare('UPDATE media SET nom_fichier = ?, texte_alternatif = ?, updated_at = ? WHERE id = ?').run(
-      nextNom,
+    (await db.run('UPDATE media SET nom_fichier = $1, texte_alternatif = $2, updated_at = $3 WHERE id = $4', [nextNom,
       nextAlt,
       nowIso(),
-      req.params.id,
-    );
+      req.params.id,]));
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'modification',
@@ -1923,10 +1766,10 @@ export function createApiRouter(): Router {
     });
 
     res.json({ success: true });
-  });
+  }));
 
-  router.delete('/admin/medias/:id', requireAuth, (req: AuthenticatedRequest, res) => {
-    const existing = db.prepare('SELECT * FROM media WHERE id = ?').get(req.params.id) as
+  router.delete('/admin/medias/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existing = (await db.one('SELECT * FROM media WHERE id = $1', [req.params.id])) as
       | { id: string; storage_key: string; nom_fichier: string }
       | undefined;
     if (!existing) {
@@ -1935,27 +1778,21 @@ export function createApiRouter(): Router {
     }
 
     const familyCoverIds = (
-      db
-        .prepare('SELECT media_couverture_id FROM famille_service WHERE deleted_at IS NULL AND media_couverture_id IS NOT NULL')
-        .all() as Array<{ media_couverture_id: string }>
+      (await db.all('SELECT media_couverture_id FROM famille_service WHERE deleted_at IS NULL AND media_couverture_id IS NOT NULL')) as Array<{ media_couverture_id: string }>
     ).map((r) => r.media_couverture_id);
 
-    const subImageArrays = db
-      .prepare('SELECT images_json FROM sous_service WHERE deleted_at IS NULL')
-      .all() as Array<{ images_json: string }>;
+    const subImageArrays = (await db.all('SELECT images_json FROM sous_service WHERE deleted_at IS NULL')) as Array<{ images_json: string }>;
     const subServiceImageIds = subImageArrays.flatMap((r) => JSON.parse(r.images_json || '[]') as string[]);
 
     const galleryMediaIds = (
-      db.prepare('SELECT media_id FROM item_galerie WHERE deleted_at IS NULL').all() as Array<{ media_id: string }>
+      (await db.all('SELECT media_id FROM item_galerie WHERE deleted_at IS NULL')) as Array<{ media_id: string }>
     ).map((r) => r.media_id);
 
     const pageMediaIds = (
-      db.prepare('SELECT media_id FROM page WHERE media_id IS NOT NULL').all() as Array<{ media_id: string }>
+      (await db.all('SELECT media_id FROM page WHERE media_id IS NOT NULL')) as Array<{ media_id: string }>
     ).map((r) => r.media_id);
 
-    const vitrineRow = db
-      .prepare('SELECT valeur_json FROM parametre_site WHERE cle = ?')
-      .get('vitrine_experience') as { valeur_json: string } | undefined;
+    const vitrineRow = (await db.one('SELECT valeur_json FROM parametre_site WHERE cle = $1', ['vitrine_experience'])) as { valeur_json: string } | undefined;
     const vitrineMediaIds: string[] = [];
     if (vitrineRow) {
       const cfg = JSON.parse(vitrineRow.valeur_json) as VitrineExperienceConfig;
@@ -1984,12 +1821,12 @@ export function createApiRouter(): Router {
       return;
     }
 
-    db.prepare('DELETE FROM media WHERE id = ?').run(req.params.id);
+    await db.run('DELETE FROM media WHERE id = $1', [req.params.id]);
     if (!existing.storage_key.startsWith('seed/')) {
-      removeUploadedFileSafely(existing.storage_key);
+      await deleteUpload(existing.storage_key);
     }
 
-    logAudit({
+    await logAudit({
       utilisateurId: req.adminUser!.sub,
       utilisateurNom: req.adminUser!.nom,
       action: 'suppression',
@@ -1999,15 +1836,15 @@ export function createApiRouter(): Router {
     });
 
     res.json({ success: true });
-  });
+  }));
 
   // ==========================================
   // MODULE 9 : JOURNAL D'AUDIT
   // ==========================================
-  router.get('/admin/journal', requireAuth, (req, res) => {
+  router.get('/admin/journal', requireAuth, ah(async (req, res) => {
     const entite = typeof req.query.entite === 'string' ? req.query.entite : '';
     const date = typeof req.query.date === 'string' ? req.query.date : '';
-    let rows = db.prepare('SELECT * FROM journal_audit ORDER BY created_at DESC LIMIT 250').all() as Array<
+    let rows = (await db.all('SELECT * FROM journal_audit ORDER BY created_at DESC LIMIT 250')) as Array<
       Record<string, unknown>
     >;
     if (entite && entite !== 'toutes') {
@@ -2022,7 +1859,7 @@ export function createApiRouter(): Router {
         details: JSON.parse(String(r.details_json || '{}')),
       })),
     });
-  });
+  }));
 
   return router;
 }

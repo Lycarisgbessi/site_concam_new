@@ -1,20 +1,43 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Agence CONCAM — site officiel
 
-# Run and deploy your AI Studio app
+Site vitrine et tableau de bord de l'Agence CONCAM SARL (Communication et Press, Kaloum, Conakry).
 
-This contains everything you need to run your app locally.
+## Stack
 
-View your app in AI Studio: https://ai.studio/apps/1e77709b-ec36-4486-8f47-92d1ef058751
+- Front-end : React 19, Vite, Tailwind CSS 4
+- Serveur : Express — API sous `/api`, fichiers téléversés sous `/uploads`
+- Base de données : PostgreSQL (Neon). Le schéma et les données de démonstration sont créés au
+  premier démarrage ; les fichiers téléversés sont stockés dans la base.
+- Authentification administrateur : Argon2id et session JWT httpOnly
 
-## Run Locally
+## Lancer en local
 
-**Prerequisites:**  Node.js
+Prérequis : Node.js 20 ou plus.
 
+1. `bun install` (ou `npm install`)
+2. Copier `.env.example` vers `.env` et renseigner au minimum `DATABASE_URL`
+3. `bun run dev`, puis ouvrir http://localhost:3000
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Production
+
+```
+bun run build                                # construit le front-end dans dist/
+NODE_ENV=production bun run start            # sert dist/ et l'API (PORT facultatif, 3000 par défaut)
+```
+
+### Déploiement sur Vercel
+
+Le dépôt se déploie tel quel : `vercel.json` dirige `/api`, `/uploads`, `sitemap.xml` et
+`robots.txt` vers la fonction `api/index.ts`, le reste est servi par le CDN.
+Variables à définir sur Vercel : `DATABASE_URL`, `SESSION_SECRET` et `APP_URL` (adresse publique).
+
+## Premier compte administrateur
+
+Tant qu'aucun compte n'existe, `/admin` propose de créer le premier administrateur, et n'importe
+qui peut le faire. Définir `ADMIN_BOOTSTRAP_PASSCODE` avant la mise en ligne, ou créer le compte
+immédiatement après le déploiement.
+
+## Vérifications
+
+- `bun run lint` : vérification des types TypeScript
+- `node --import tsx --test src/shared/utils.test.ts` : tests unitaires

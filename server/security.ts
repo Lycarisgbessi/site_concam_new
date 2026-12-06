@@ -134,7 +134,17 @@ export function clearSessionCookie(req: Request, res: Response): void {
   res.setHeader('Set-Cookie', parts.join('; '));
 }
 
-export async function requireAuth(
+export function requireAuth(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): void {
+  // Express 4 ignore la promesse d'un middleware asynchrone : son rejet est transmis au
+  // gestionnaire d'erreurs, sinon il ferait planter le processus.
+  authenticate(req, res, next).catch(next);
+}
+
+async function authenticate(
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction,
@@ -187,9 +197,7 @@ export async function requireAuth(
     return;
   }
 
-  const dbUser = db
-    .prepare('SELECT id, email, nom, role, actif FROM users WHERE id = ?')
-    .get(session.sub) as
+  const dbUser = (await db.one('SELECT id, email, nom, role, actif FROM users WHERE id = $1', [session.sub])) as
     | { id: string; email: string; nom: string; role: 'admin' | 'editeur'; actif: number }
     | undefined;
 
@@ -237,27 +245,33 @@ export function requireAdmin(
   next();
 }
 
-export function logAudit(params: {
+export async function logAudit(params: {
   utilisateurId: string | null;
   utilisateurNom: string;
   action: 'creation' | 'modification' | 'suppression' | 'publication' | 'depublication' | 'connexion' | 'export';
   entite: string;
   entiteId: string;
   details?: Record<string, unknown>;
-}): void {
-  db.prepare(
-    `INSERT INTO journal_audit (id, utilisateur_id, utilisateur_nom, action, entite, entite_id, details_json, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    crypto.randomUUID(),
-    params.utilisateurId,
-    params.utilisateurNom,
-    params.action,
-    params.entite,
-    params.entiteId,
-    JSON.stringify(params.details ?? {}),
-    nowIso(),
-  );
+}): Promise<void> {
+  try {
+    await db.run(
+      `INSERT INTO journal_audit (id, utilisateur_id, utilisateur_nom, action, entite, entite_id, details_json, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        crypto.randomUUID(),
+        params.utilisateurId,
+        params.utilisateurNom,
+        params.action,
+        params.entite,
+        params.entiteId,
+        JSON.stringify(params.details ?? {}),
+        nowIso(),
+      ],
+    );
+  } catch (err) {
+    // L'action tracée est déjà engagée : un journal en panne ne doit ni l'annuler ni arrêter le serveur.
+    console.error('[audit] écriture impossible dans journal_audit :', err);
+  }
 }
 
 export async function dispatchTransactionalEmail(payload: {

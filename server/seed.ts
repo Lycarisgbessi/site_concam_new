@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { db, nowIso } from './db';
+import { BOOT_LOCK_KEY, nowIso, withTransaction, type Db } from './db';
 import {
   SEED_MEDIA,
   SEED_FAMILIES,
@@ -11,73 +11,55 @@ import {
 } from './seedData';
 import { hashPasswordArgon2id } from './security';
 
+/**
+ * Installe les données de démonstration (médias, services, galerie, pages, paramètres).
+ * Idempotent : chaque bloc ne s'applique que s'il est vide. Tout se joue dans une seule
+ * transaction : le jeu de données s'installe entièrement ou pas du tout.
+ */
 export async function runSeed(): Promise<void> {
+  await withTransaction((tx) => seed(tx), BOOT_LOCK_KEY);
+}
+
+async function seed(tx: Db): Promise<void> {
   const now = nowIso();
 
   // 1. Seed Media (idempotent per record so existing DBs pick up new seeded videos)
-  const upsertMedia = db.prepare(
-    `INSERT OR IGNORE INTO media (id, type, url, storage_key, nom_fichier, texte_alternatif, largeur, hauteur, poids, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  );
   for (const m of SEED_MEDIA) {
-    upsertMedia.run(
-      m.id,
-      m.type,
-      m.url,
-      m.storage_key,
-      m.nom_fichier,
-      m.texte_alternatif,
-      m.largeur,
-      m.hauteur,
-      m.poids,
-      now,
-      now,
+    await tx.run(
+      `INSERT INTO media (id, type, url, storage_key, nom_fichier, texte_alternatif, largeur, hauteur, poids, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (id) DO NOTHING`,
+      [m.id, m.type, m.url, m.storage_key, m.nom_fichier, m.texte_alternatif, m.largeur, m.hauteur, m.poids, now, now],
     );
   }
-  db.prepare('UPDATE media SET url = ?, storage_key = ? WHERE id = ?').run(
+  await tx.run('UPDATE media SET url = $1, storage_key = $2 WHERE id = $3', [
     SEED_MEDIA[0].url,
     SEED_MEDIA[0].storage_key,
     SEED_MEDIA[0].id,
-  );
+  ]);
 
   // 2. Seed 7 Families
-  const familyCount = (db.prepare('SELECT COUNT(*) as c FROM famille_service').get() as { c: number }).c;
+  const familyCount = ((await tx.one('SELECT COUNT(*) as c FROM famille_service')) as { c: number }).c;
   const familyIdBySlug = new Map<string, string>();
   if (familyCount === 0) {
-    const insertFam = db.prepare(
-      `INSERT INTO famille_service (id, slug, nom, pole, position, resume, description_longue, media_couverture_id, publie, deleted_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, NULL, ?, ?)`,
-    );
     for (const f of SEED_FAMILIES) {
-      insertFam.run(
-        f.id,
-        f.slug,
-        f.nom,
-        f.pole,
-        f.position,
-        f.resume,
-        f.description_longue,
-        f.media_couverture_id,
-        now,
-        now,
+      await tx.run(
+        `INSERT INTO famille_service (id, slug, nom, pole, position, resume, description_longue, media_couverture_id, publie, deleted_at, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 1, NULL, $9, $10)`,
+        [f.id, f.slug, f.nom, f.pole, f.position, f.resume, f.description_longue, f.media_couverture_id, now, now],
       );
       familyIdBySlug.set(f.slug, f.id);
     }
   } else {
-    const rows = db.prepare('SELECT id, slug FROM famille_service').all() as Array<{ id: string; slug: string }>;
+    const rows = (await tx.all('SELECT id, slug FROM famille_service')) as Array<{ id: string; slug: string }>;
     for (const r of rows) {
       familyIdBySlug.set(r.slug, r.id);
     }
   }
 
   // 3. Seed 68 Sub-Services
-  const subCount = (db.prepare('SELECT COUNT(*) as c FROM sous_service').get() as { c: number }).c;
+  const subCount = ((await tx.one('SELECT COUNT(*) as c FROM sous_service')) as { c: number }).c;
   if (subCount === 0) {
-    const insertSub = db.prepare(
-      `INSERT INTO sous_service (id, famille_id, slug, nom, description, options_json, usages_json, images_json, associes_json, position, publie, deleted_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, NULL, ?, ?)`,
-    );
-
     const familyMediaMap = new Map<string, string>(
       SEED_FAMILIES.map((f) => [f.slug, f.media_couverture_id]),
     );
@@ -133,35 +115,30 @@ export async function runSeed(): Promise<void> {
     for (const row of subRows) {
       const peers = (createdByFam.get(row.familleSlug) ?? []).filter((pid) => pid !== row.id);
       const associes = peers.slice(0, 3);
-      insertSub.run(
-        row.id,
-        row.famille_id,
-        row.slug,
-        row.nom,
-        row.description,
-        row.options_json,
-        row.usages_json,
-        row.images_json,
-        JSON.stringify(associes),
-        row.position,
-        now,
-        now,
+      await tx.run(
+        `INSERT INTO sous_service (id, famille_id, slug, nom, description, options_json, usages_json, images_json, associes_json, position, publie, deleted_at, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1, NULL, $11, $12)`,
+        [
+          row.id,
+          row.famille_id,
+          row.slug,
+          row.nom,
+          row.description,
+          row.options_json,
+          row.usages_json,
+          row.images_json,
+          JSON.stringify(associes),
+          row.position,
+          now,
+          now,
+        ],
       );
     }
   }
 
   // 4. Seed Gallery Albums & Items
-  const albumCount = (db.prepare('SELECT COUNT(*) as c FROM album_galerie').get() as { c: number }).c;
+  const albumCount = ((await tx.one('SELECT COUNT(*) as c FROM album_galerie')) as { c: number }).c;
   if (albumCount === 0) {
-    const insertAlbum = db.prepare(
-      `INSERT INTO album_galerie (id, slug, nom, famille_id, position, publie, deleted_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 1, NULL, ?, ?)`,
-    );
-    const insertItem = db.prepare(
-      `INSERT INTO item_galerie (id, album_id, famille_id, media_id, titre, legende, position, publie, deleted_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1, NULL, ?, ?)`,
-    );
-
     const galleryShowcases: Array<{
       familleSlug: string;
       albumNom: string;
@@ -291,90 +268,81 @@ export async function runSeed(): Promise<void> {
     for (const g of galleryShowcases) {
       const famId = familyIdBySlug.get(g.familleSlug) ?? null;
       const albumId = crypto.randomUUID();
-      insertAlbum.run(
-        albumId,
-        `album-${g.familleSlug}`,
-        g.albumNom,
-        famId,
-        albumPos++,
-        now,
-        now,
+      await tx.run(
+        `INSERT INTO album_galerie (id, slug, nom, famille_id, position, publie, deleted_at, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, 1, NULL, $6, $7)`,
+        [albumId, `album-${g.familleSlug}`, g.albumNom, famId, albumPos++, now, now],
       );
       for (const it of g.items) {
-        insertItem.run(
-          crypto.randomUUID(),
-          albumId,
-          famId,
-          it.mediaId,
-          it.titre,
-          it.legende,
-          itemPos++,
-          now,
-          now,
+        await tx.run(
+          `INSERT INTO item_galerie (id, album_id, famille_id, media_id, titre, legende, position, publie, deleted_at, created_at, updated_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, 1, NULL, $8, $9)`,
+          [crypto.randomUUID(), albumId, famId, it.mediaId, it.titre, it.legende, itemPos++, now, now],
         );
       }
     }
   }
 
   // 5. Seed Pages
-  const pageCount = (db.prepare('SELECT COUNT(*) as c FROM page').get() as { c: number }).c;
+  const pageCount = ((await tx.one('SELECT COUNT(*) as c FROM page')) as { c: number }).c;
   if (pageCount === 0) {
-    const insertPage = db.prepare(
-      `INSERT INTO page (id, slug, titre, hero_titre, hero_sous_titre, contenu_json, media_id, publie, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-    );
     for (const p of SEED_PAGES) {
-      insertPage.run(
-        crypto.randomUUID(),
-        p.slug,
-        p.titre,
-        p.hero_titre,
-        p.hero_sous_titre,
-        JSON.stringify(p.contenu_json),
-        p.media_id,
-        now,
-        now,
+      await tx.run(
+        `INSERT INTO page (id, slug, titre, hero_titre, hero_sous_titre, contenu_json, media_id, publie, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 1, $8, $9)`,
+        [
+          crypto.randomUUID(),
+          p.slug,
+          p.titre,
+          p.hero_titre,
+          p.hero_sous_titre,
+          JSON.stringify(p.contenu_json),
+          p.media_id,
+          now,
+          now,
+        ],
       );
     }
   }
 
   // 6. Seed Official Site Parameters & Vitrine Experience Config
-  const paramExists = db.prepare('SELECT cle FROM parametre_site WHERE cle = ?').get('contact_info');
+  const paramExists = await tx.one('SELECT cle FROM parametre_site WHERE cle = $1', ['contact_info']);
   if (!paramExists) {
-    db.prepare('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES (?, ?, ?)').run(
+    await tx.run('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES ($1, $2, $3)', [
       'contact_info',
       JSON.stringify(OFFICIAL_CONTACT_SETTINGS),
       now,
-    );
+    ]);
   }
-  const vitrineExists = db.prepare('SELECT cle FROM parametre_site WHERE cle = ?').get('vitrine_experience');
+  const vitrineExists = await tx.one('SELECT cle FROM parametre_site WHERE cle = $1', ['vitrine_experience']);
   if (!vitrineExists) {
-    db.prepare('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES (?, ?, ?)').run(
+    await tx.run('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES ($1, $2, $3)', [
       'vitrine_experience',
       JSON.stringify(DEFAULT_VITRINE_EXPERIENCE),
       now,
-    );
+    ]);
   }
-  const chatbotExists = db.prepare('SELECT cle FROM parametre_site WHERE cle = ?').get('chatbot_config');
+  const chatbotExists = await tx.one('SELECT cle FROM parametre_site WHERE cle = $1', ['chatbot_config']);
   if (!chatbotExists) {
-    db.prepare('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES (?, ?, ?)').run(
+    await tx.run('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES ($1, $2, $3)', [
       'chatbot_config',
       JSON.stringify(DEFAULT_CHATBOT_CONFIG),
       now,
-    );
+    ]);
   }
 
   // 7. Optional ENV bootstrap admin (only if explicitly configured via env vars)
   const envEmail = process.env.ADMIN_BOOTSTRAP_EMAIL?.trim();
   const envPassword = process.env.ADMIN_BOOTSTRAP_PASSWORD?.trim();
   if (envEmail && envPassword && envPassword.length >= 12) {
-    const userCount = (db.prepare('SELECT COUNT(*) as c FROM users').get() as { c: number }).c;
+    const userCount = ((await tx.one('SELECT COUNT(*) as c FROM users')) as { c: number }).c;
     if (userCount === 0) {
       const hash = await hashPasswordArgon2id(envPassword);
-      db.prepare(
+      await tx.run(
         `INSERT INTO users (id, email, password_hash, nom, role, actif, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 'admin', 1, ?, ?)`,
-      ).run(crypto.randomUUID(), envEmail.toLowerCase(), hash, 'Administrateur CONCAM', now, now);
+         VALUES ($1, $2, $3, $4, 'admin', 1, $5, $6)`,
+        [crypto.randomUUID(), envEmail.toLowerCase(), hash, 'Administrateur CONCAM', now, now],
+      );
     }
   }
 }
