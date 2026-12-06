@@ -9,10 +9,19 @@
     { "source": "/uploads/(.*)", "destination": "/api" },
     { "source": "/((?!api/|uploads/).*)", "destination": "/index.html" }
   ],
+  "headers": [
+    {
+      "source": "/((?!api/|uploads/|sitemap\\.xml|robots.txt).*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
+      ]
+    }
+  ],
   "functions": {
     "api/index.ts": {
-      "maxDuration": 60,
-      "memory": 1024
+      "maxDuration": 60
     }
   }
 }
