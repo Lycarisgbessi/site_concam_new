@@ -25,17 +25,17 @@ import type {
 const CONTACT_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'cnt-1',
-    url: '/src/assets/images/signaletique_enseigne_1796348756503.jpg',
+    url: '/src/assets/brand/mockup-signaletique-enseigne.svg',
     alt: 'Siège et atelier de l’Agence CONCAM à Kaloum, Conakry',
   },
   {
     id: 'cnt-2',
-    url: '/src/assets/images/hero_concam_atelier_clean_1796349605526.jpg',
+    url: '/src/assets/brand/mockup-atelier-studio.svg',
     alt: 'Équipe de conseil et studio graphique CONCAM à Manquepas',
   },
   {
     id: 'cnt-3',
-    url: '/src/assets/images/pole_creation_design_1796348754325.jpg',
+    url: '/src/assets/photos/concam-creation-design-flyer.jpg',
     alt: 'Échantillons d’impression et devis personnalisés Agence CONCAM',
   },
 ];

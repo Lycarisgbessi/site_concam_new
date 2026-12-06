@@ -81,12 +81,20 @@
     </g>
     <text x="240" y="62" font-family="Montserrat, Arial, sans-serif" font-weight="700" font-size="20" letter-spacing="2" fill="#FFFFFF" opacity="0.9">N° 12 · OCTOBRE 2016</text>
     <g transform="translate(240,86) scale(0.55)">
-      <polygon points="32,4 16,27 32,22" fill="#B01E23"/>
-      <polygon points="32,4 48,27 32,22" fill="#F4F3F3"/>
-      <polygon points="16,27 24,43 32,22" fill="#B01E23" opacity="0.92"/>
-      <polygon points="48,27 40,43 32,22" fill="#B01E23" opacity="0.78"/>
-      <polygon points="24,43 40,43 32,31" fill="#F4F3F3"/>
-      <rect x="25" y="46" width="14" height="3.5" rx="1.75" fill="#B01E23"/>
+            <polygon points="10,28 22,12 24,34" fill="#B01E23"/>
+      <polygon points="22,12 36,8 28,26" fill="#B01E23" opacity="0.92"/>
+      <polygon points="36,8 46,15 34,27" fill="#B01E23"/>
+      <polygon points="46,15 48,29 34,29" fill="#B01E23" opacity="0.85"/>
+      <polygon points="9,34 22,36 14,43" fill="#B01E23" opacity="0.8"/>
+      <polygon points="22,36 34,31 28,44" fill="#B01E23" opacity="0.9"/>
+      <polygon points="34,31 44,33 36,44" fill="#B01E23" opacity="0.9"/>
+      <polygon points="14,45 28,47 22,51" fill="#B01E23" opacity="0.6"/>
+      <polygon points="28,47 40,45 34,51" fill="#B01E23" opacity="0.7"/>
+      <polygon points="50,5 55,8 50,11" fill="#B01E23"/>
+      <polygon points="57,13 61,16 56,18" fill="#B01E23" opacity="0.8"/>
+      <polygon points="53,20 57,22 52,24" fill="#B01E23" opacity="0.8"/>
+      <polygon points="46,2 50,3 48,7" fill="#B01E23" opacity="0.9"/>
+      <rect x="18" y="53" width="20" height="4.5" rx="2.25" fill="#B01E23"/>
       <rect x="27.5" y="52" width="9" height="3.2" rx="1.6" fill="#F4F3F3"/>
     </g>
     <text x="304" y="126" font-family="Montserrat, Arial, sans-serif" font-weight="800" font-size="22" letter-spacing="3" fill="#FFFFFF">ÉDITÉ PAR CONCAM</text>

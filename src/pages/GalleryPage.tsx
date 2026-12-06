@@ -11,22 +11,22 @@ const PAGE_SIZE = 9;
 const GALLERY_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'gal-1',
-    url: '/src/assets/images/salon_evenementiel_booth_1796348754790.jpg',
+    url: '/src/assets/brand/mockup-salon-evenementiel.svg',
     alt: 'Stands modulaires et réalisations événementielles Agence CONCAM',
   },
   {
     id: 'gal-2',
-    url: '/src/assets/images/pole_marquage_impression_1796348756355.jpg',
+    url: '/src/assets/photos/concam-textile-sacs-sweats.jpg',
     alt: 'Objets publicitaires et marquage textile sur mesure CONCAM',
   },
   {
     id: 'gal-3',
-    url: '/src/assets/images/signaletique_enseigne_1796348756503.jpg',
+    url: '/src/assets/brand/mockup-signaletique-enseigne.svg',
     alt: 'Enseignes lumineuses 3D et signalétique d’entreprise à Conakry',
   },
   {
     id: 'gal-4',
-    url: '/src/assets/images/pole_creation_design_1796348754325.jpg',
+    url: '/src/assets/photos/concam-creation-design-flyer.jpg',
     alt: 'Papeterie corporative et impression offset haute fidélité',
   },
 ];

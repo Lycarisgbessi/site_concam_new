@@ -92,12 +92,11 @@ async function seed(tx: Db): Promise<void> {
 
       const id = crypto.randomUUID();
       const coverId = familyMediaMap.get(s.familleSlug) ?? SEED_MEDIA[0].id;
-      const secondaryId =
-        s.familleSlug === 'objets-publicitaires'
-          ? SEED_MEDIA[1].id
-          : s.familleSlug === 'salon-et-evenementiel'
-            ? SEED_MEDIA[2].id
-            : SEED_MEDIA[0].id;
+      const secondaryByFamille: Record<string, string> = {
+        'objets-publicitaires': '11111111-1111-4111-8111-111111111103',
+        'salon-et-evenementiel': '11111111-1111-4111-8111-111111111104',
+      };
+      const secondaryId = secondaryByFamille[s.familleSlug] ?? SEED_MEDIA[0].id;
 
       subRows.push({
         id,
@@ -286,6 +285,51 @@ async function seed(tx: Db): Promise<void> {
         );
       }
     }
+  }
+
+  // 4bis. Photos réelles CONCAM (visuels fournis par l'agence) : ajout idempotent d'éléments
+  // de galerie à identifiants fixes, y compris sur les bases déjà installées.
+  const familleObjets = await tx.one<{ id: string }>('SELECT id FROM famille_service WHERE slug = $1', ['objets-publicitaires']);
+  const photosReelles: Array<{ id: string; albumSlug: string; mediaId: string; titre: string; legende: string }> = [
+    {
+      id: '22222222-2222-4222-8222-222222222301',
+      albumSlug: 'album-objets-publicitaires',
+      mediaId: '11111111-1111-4111-8111-111111111107',
+      titre: 'Stylos personnalisés CONCAM',
+      legende: 'Stylos bicolores rouge et blanc, marquage tampographie haute précision du logo ampoule.',
+    },
+    {
+      id: '22222222-2222-4222-8222-222222222302',
+      albumSlug: 'album-objets-publicitaires',
+      mediaId: '11111111-1111-4111-8111-111111111108',
+      titre: 'Clés USB personnalisées CONCAM',
+      legende: 'Clés USB métal brossé 8 à 64 Go, gravure logo — vos données, votre image, partout avec vous.',
+    },
+    {
+      id: '22222222-2222-4222-8222-222222222303',
+      albumSlug: 'album-objets-publicitaires',
+      mediaId: '11111111-1111-4111-8111-111111111109',
+      titre: 'Carnets personnalisés CONCAM',
+      legende: 'Carnets à couverture rigide et spirale, personnalisés Communication & Press.',
+    },
+    {
+      id: '22222222-2222-4222-8222-222222222304',
+      albumSlug: 'album-objets-publicitaires',
+      mediaId: '11111111-1111-4111-8111-111111111103',
+      titre: 'Textiles et accessoires CONCAM',
+      legende: 'Sacs en toile, sweats à capuche et bandanas imprimés aux couleurs de la marque.',
+    },
+  ];
+  let photoPos = 90;
+  for (const photo of photosReelles) {
+    const album = await tx.one<{ id: string }>('SELECT id FROM album_galerie WHERE slug = $1', [photo.albumSlug]);
+    if (!album) continue;
+    await tx.run(
+      `INSERT INTO item_galerie (id, album_id, famille_id, media_id, titre, legende, position, publie, deleted_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 1, NULL, $8, $8)
+       ON CONFLICT (id) DO NOTHING`,
+      [photo.id, album.id, familleObjets?.id ?? null, photo.mediaId, photo.titre, photo.legende, photoPos++, now],
+    );
   }
 
   // 5. Seed Pages

@@ -82,7 +82,7 @@ export function ParallaxVideoBand({
               e.currentTarget.play().catch(() => {});
             }
           }}
-          poster="/src/assets/images/hero_concam_atelier_clean_1796349605526.jpg"
+          poster="/src/assets/brand/mockup-atelier-studio.svg"
           className="w-full h-full object-cover scale-105"
         />
       </ParallaxLayer>

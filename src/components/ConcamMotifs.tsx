@@ -9,30 +9,37 @@ export function ConcamLogo({
   className?: string;
 }) {
   const textColor = variant === 'inverse' ? 'text-white' : 'text-[#1A1A1A]';
-  const accentColor = variant === 'inverse' ? '#FFFFFF' : '#B01E23';
-  const subFill = variant === 'inverse' ? 'rgba(255,255,255,0.82)' : '#7A1A1E';
+  // Ampoule en éclats, aux couleurs de la marque (rouge, bleu, orange, crème).
+  const rouge = '#B01E23';
+  const bleu = '#1878B9';
+  const orange = '#E8862D';
+  const creme = variant === 'inverse' ? '#FFFFFF' : '#F2E9D5';
 
   return (
     <span className={`inline-flex items-center gap-2.5 shrink-0 ${className}`}>
       <svg
-        width="32"
-        height="32"
+        width="34"
+        height="34"
         viewBox="0 0 64 64"
         fill="none"
         aria-hidden="true"
         className="shrink-0"
       >
-        <polygon points="32,4 16,27 32,22" fill={accentColor} />
-        <polygon points="32,4 48,27 32,22" fill={subFill} />
-        <polygon points="16,27 24,43 32,22" fill={accentColor} opacity="0.92" />
-        <polygon points="48,27 40,43 32,22" fill={accentColor} opacity="0.78" />
-        <polygon points="24,43 40,43 32,31" fill={subFill} />
-        <polygon points="10,16 15,12 14,19" fill={accentColor} opacity="0.7" />
-        <polygon points="54,16 49,12 50,19" fill={accentColor} opacity="0.7" />
-        <polygon points="6,29 12,27 10,33" fill={accentColor} opacity="0.55" />
-        <polygon points="58,29 52,27 54,33" fill={accentColor} opacity="0.55" />
-        <rect x="25" y="46" width="14" height="3.5" rx="1.75" fill={accentColor} />
-        <rect x="27.5" y="52" width="9" height="3.2" rx="1.6" fill={subFill} />
+        <polygon points="10,28 22,12 24,34" fill={rouge} />
+        <polygon points="22,12 36,8 28,26" fill={bleu} />
+        <polygon points="36,8 46,15 34,27" fill={orange} />
+        <polygon points="46,15 48,29 34,29" fill={rouge} opacity="0.85" />
+        <polygon points="9,34 22,36 14,43" fill={bleu} opacity="0.8" />
+        <polygon points="22,36 34,31 28,44" fill={creme} />
+        <polygon points="34,31 44,33 36,44" fill={rouge} opacity="0.9" />
+        <polygon points="14,45 28,47 22,51" fill={bleu} opacity="0.6" />
+        <polygon points="28,47 40,45 34,51" fill={orange} opacity="0.7" />
+        <polygon points="50,5 55,8 50,11" fill={rouge} />
+        <polygon points="57,13 61,16 56,18" fill={bleu} />
+        <polygon points="53,20 57,22 52,24" fill={orange} opacity="0.85" />
+        <polygon points="46,2 50,3 48,7" fill={creme} />
+        <rect x="18" y="53" width="20" height="4.5" rx="2.25" fill={creme} />
+        <rect x="21" y="59" width="14" height="3.5" rx="1.75" fill={creme} opacity="0.85" />
       </svg>
       <span
         className={`font-display text-lg sm:text-xl font-extrabold tracking-tight whitespace-nowrap ${textColor}`}

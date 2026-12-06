@@ -125,7 +125,7 @@ export function SubServiceDetailPage({
           {
             id: 'fallback',
             type: 'image' as const,
-            url: '/src/assets/images/pole_marquage_impression_1796348756355.jpg',
+            url: '/src/assets/photos/concam-textile-sacs-sweats.jpg',
             nom_fichier: sub.nom,
             texte_alternatif: sub.nom,
           },

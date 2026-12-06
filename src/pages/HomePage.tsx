@@ -42,31 +42,31 @@ import type {
 const HOME_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'home-1',
-    url: '/src/assets/images/hero_concam_atelier_clean_1796349605526.jpg',
+    url: '/src/assets/brand/mockup-atelier-studio.svg',
     alt: 'Atelier de création et production de l’Agence CONCAM à Kaloum, Conakry',
     type: 'image',
   },
   {
     id: 'home-2',
-    url: '/src/assets/images/salon_evenementiel_booth_1796348754790.jpg',
+    url: '/src/assets/brand/mockup-salon-evenementiel.svg',
     alt: 'Stands modulaires et dispositifs événementiels conçus par CONCAM',
     type: 'image',
   },
   {
     id: 'home-3',
-    url: '/src/assets/images/signaletique_enseigne_1796348756503.jpg',
+    url: '/src/assets/brand/mockup-signaletique-enseigne.svg',
     alt: 'Signalétique 3D, totems et enseignes lumineuses à Conakry',
     type: 'image',
   },
   {
     id: 'home-4',
-    url: '/src/assets/images/pole_marquage_impression_1796348756355.jpg',
+    url: '/src/assets/photos/concam-textile-sacs-sweats.jpg',
     alt: 'Objets publicitaires et marquage textile personnalisés CONCAM',
     type: 'image',
   },
   {
     id: 'home-5',
-    url: '/src/assets/images/pole_creation_design_1796348754325.jpg',
+    url: '/src/assets/photos/concam-creation-design-flyer.jpg',
     alt: 'Papeterie d’entreprise et impression numérique haute précision',
     type: 'image',
   },
@@ -260,13 +260,13 @@ export function HomePage({
 
   const creationImg =
     combinedMediaMap[deuxPoles.creation_image_id]?.url ??
-    '/src/assets/images/pole_creation_design_1796348754325.jpg';
+    '/src/assets/photos/concam-creation-design-flyer.jpg';
   const marquageImg =
     combinedMediaMap[deuxPoles.marquage_image_id]?.url ??
-    '/src/assets/images/pole_marquage_impression_1796348756355.jpg';
+    '/src/assets/photos/concam-textile-sacs-sweats.jpg';
   const magazineImg =
     combinedMediaMap[magazine.image_id]?.url ??
-    '/src/assets/images/magazine_reussite_cover_1796348757234.jpg';
+    '/src/assets/brand/mockup-magazine-reussite.svg';
 
   const activeSlide = galleryItems[carouselIdx];
 
