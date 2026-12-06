@@ -1,20 +1,25 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { apiFetch } from './lib/api';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { ConsentBanner } from './components/ConsentBanner';
-import { ConcamChatbot } from './components/ConcamChatbot';
 import { HomePage } from './pages/HomePage';
-import { AboutPage } from './pages/AboutPage';
-import { ServicesIndexPage } from './pages/ServicesIndexPage';
-import { ServiceFamilyPage } from './pages/ServiceFamilyPage';
-import { SubServiceDetailPage } from './pages/SubServiceDetailPage';
-import { GalleryPage } from './pages/GalleryPage';
-import { ContactPage } from './pages/ContactPage';
-import { LegalPage } from './pages/LegalPage';
-import { NotFoundPage } from './pages/NotFoundPage';
-import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+
+// Découpage par route : seule la page d'accueil est dans le chargement initial. Les autres
+// pages, l'admin et le chatbot arrivent en chunks séparés, préchauffés dès que le navigateur
+// est inactif — la première navigation reste instantanée sans alourdir le premier rendu.
+const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const ServicesIndexPage = lazy(() => import('./pages/ServicesIndexPage').then((m) => ({ default: m.ServicesIndexPage })));
+const ServiceFamilyPage = lazy(() => import('./pages/ServiceFamilyPage').then((m) => ({ default: m.ServiceFamilyPage })));
+const SubServiceDetailPage = lazy(() => import('./pages/SubServiceDetailPage').then((m) => ({ default: m.SubServiceDetailPage })));
+const GalleryPage = lazy(() => import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage })));
+const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
+const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
+const ConcamChatbot = lazy(() => import('./components/ConcamChatbot').then((m) => ({ default: m.ConcamChatbot })));
+
 import type {
   ChatbotConfig,
   ContactParameters,
@@ -22,6 +27,23 @@ import type {
   MediaAsset,
   VitrineExperienceConfig,
 } from './types';
+
+function whenIdle(cb: () => void): void {
+  const w = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void };
+  if (typeof w.requestIdleCallback === 'function') {
+    w.requestIdleCallback(cb, { timeout: 3500 });
+  } else {
+    window.setTimeout(cb, 2200);
+  }
+}
+
+function RouteFallback() {
+  return (
+    <div className="min-h-[60vh] grid place-items-center" aria-hidden="true">
+      <div className="w-8 h-8 rounded-full border-2 border-[#B01E23] border-t-transparent animate-spin" />
+    </div>
+  );
+}
 
 function ScrollHandler() {
   const { pathname, hash } = useLocation();
@@ -34,7 +56,9 @@ function ScrollHandler() {
         return;
       }
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    // « instant » et non « auto » : avec scroll-behavior: smooth en CSS, « auto » suivrait le
+    // CSS et chaque navigation défilerait jusqu'en haut au lieu d'y être immédiatement.
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname, hash]);
 
   return null;
@@ -49,6 +73,7 @@ export default function App() {
   const [vitrine, setVitrine] = useState<VitrineExperienceConfig | null>(null);
   const [vitrineMediaMap, setVitrineMediaMap] = useState<Record<string, MediaAsset>>({});
   const [chatbotConfig, setChatbotConfig] = useState<ChatbotConfig | null>(null);
+  const [chatbotMounted, setChatbotMounted] = useState(false);
 
   const loadPublicConfig = useCallback(async () => {
     try {
@@ -74,85 +99,110 @@ export default function App() {
     loadPublicConfig();
   }, [loadPublicConfig]);
 
+  // Préchauffage des chunks de navigation une fois la page affichée : les visites suivantes
+  // ne téléchargent plus rien au moment du clic.
+  useEffect(() => {
+    whenIdle(() => {
+      void import('./pages/ServicesIndexPage');
+      void import('./pages/ServiceFamilyPage');
+      void import('./pages/SubServiceDetailPage');
+      void import('./pages/GalleryPage');
+      void import('./pages/ContactPage');
+      void import('./pages/AboutPage');
+      void import('./pages/LegalPage');
+      void import('./pages/NotFoundPage');
+    });
+    // Le chatbot ne participe pas au premier rendu : il se monte quand le navigateur souffle.
+    whenIdle(() => setChatbotMounted(true));
+  }, []);
+
   return (
     <>
       <ScrollHandler />
       {isAdminRoute ? (
-        <Routes>
-          <Route
-            path="/admin/*"
-            element={<AdminDashboardPage onDataChanged={loadPublicConfig} />}
-          />
-        </Routes>
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route
+              path="/admin/*"
+              element={<AdminDashboardPage onDataChanged={loadPublicConfig} />}
+            />
+          </Routes>
+        </Suspense>
       ) : (
         <div className="min-h-screen flex flex-col bg-white text-[#1A1A1A]">
           <Header families={families} />
           <div className="flex-1">
-            <Routes>
-              <Route
-                path="/"
-                element={
-                  <HomePage
-                    families={families}
-                    contact={contact}
-                    vitrine={vitrine}
-                    vitrineMediaMap={vitrineMediaMap}
-                  />
-                }
-              />
-              <Route
-                path="/a-propos"
-                element={<AboutPage vitrine={vitrine} vitrineMediaMap={vitrineMediaMap} />}
-              />
-              <Route
-                path="/services"
-                element={
-                  <ServicesIndexPage
-                    families={families}
-                    vitrine={vitrine}
-                    vitrineMediaMap={vitrineMediaMap}
-                  />
-                }
-              />
-              <Route
-                path="/services/:familleSlug"
-                element={
-                  <ServiceFamilyPage vitrine={vitrine} vitrineMediaMap={vitrineMediaMap} />
-                }
-              />
-              <Route
-                path="/services/:familleSlug/:sousServiceSlug"
-                element={
-                  <SubServiceDetailPage
-                    contact={contact}
-                    vitrine={vitrine}
-                    vitrineMediaMap={vitrineMediaMap}
-                  />
-                }
-              />
-              <Route
-                path="/galerie"
-                element={<GalleryPage vitrine={vitrine} vitrineMediaMap={vitrineMediaMap} />}
-              />
-              <Route
-                path="/contact"
-                element={
-                  <ContactPage
-                    families={families}
-                    contact={contact}
-                    vitrine={vitrine}
-                    vitrineMediaMap={vitrineMediaMap}
-                  />
-                }
-              />
-              <Route path="/mentions-legales" element={<LegalPage contact={contact} />} />
-              <Route path="/404" element={<NotFoundPage />} />
-              <Route path="*" element={<NotFoundPage />} />
-            </Routes>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
+                <Route
+                  path="/"
+                  element={
+                    <HomePage
+                      families={families}
+                      contact={contact}
+                      vitrine={vitrine}
+                      vitrineMediaMap={vitrineMediaMap}
+                    />
+                  }
+                />
+                <Route
+                  path="/a-propos"
+                  element={<AboutPage vitrine={vitrine} vitrineMediaMap={vitrineMediaMap} />}
+                />
+                <Route
+                  path="/services"
+                  element={
+                    <ServicesIndexPage
+                      families={families}
+                      vitrine={vitrine}
+                      vitrineMediaMap={vitrineMediaMap}
+                    />
+                  }
+                />
+                <Route
+                  path="/services/:familleSlug"
+                  element={
+                    <ServiceFamilyPage vitrine={vitrine} vitrineMediaMap={vitrineMediaMap} />
+                  }
+                />
+                <Route
+                  path="/services/:familleSlug/:sousServiceSlug"
+                  element={
+                    <SubServiceDetailPage
+                      contact={contact}
+                      vitrine={vitrine}
+                      vitrineMediaMap={vitrineMediaMap}
+                    />
+                  }
+                />
+                <Route
+                  path="/galerie"
+                  element={<GalleryPage vitrine={vitrine} vitrineMediaMap={vitrineMediaMap} />}
+                />
+                <Route
+                  path="/contact"
+                  element={
+                    <ContactPage
+                      families={families}
+                      contact={contact}
+                      vitrine={vitrine}
+                      vitrineMediaMap={vitrineMediaMap}
+                    />
+                  }
+                />
+                <Route path="/mentions-legales" element={<LegalPage contact={contact} />} />
+                <Route path="/404" element={<NotFoundPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </Suspense>
           </div>
           <Footer families={families} contact={contact} />
           <ConsentBanner />
-          <ConcamChatbot config={chatbotConfig} />
+          {chatbotMounted && (
+            <Suspense fallback={null}>
+              <ConcamChatbot config={chatbotConfig} />
+            </Suspense>
+          )}
         </div>
       )}
     </>

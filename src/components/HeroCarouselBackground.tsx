@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { ResilientImage } from './ConcamMotifs';
 import { ParallaxLayer, useMotionAllowed } from './MotionPrimitives';
@@ -29,6 +29,12 @@ export function HeroCarouselBackground({
   const motionAllowed = useMotionAllowed();
   const [activeIdx, setActiveIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  // La vidéo ne décode que si le carrousel est réellement à l'écran et l'onglet actif :
+  // plusieurs vidéos en lecture simultanée hors champ sont la première cause de scintillement.
+  const [inView, setInView] = useState(true);
+  const [tabVisible, setTabVisible] = useState(() => !document.hidden);
+  const carouselRef = useRef<HTMLDivElement | null>(null);
+  const videoRefs = useRef<Array<HTMLVideoElement | null>>([]);
 
   const safeSlides =
     slides.length > 0
@@ -54,6 +60,44 @@ export function HeroCarouselBackground({
     return () => window.clearInterval(timer);
   }, [motionAllowed, paused, safeSlides.length, intervalMs]);
 
+  // Le carrousel hors champ (scrollé plus haut) ne joue plus rien.
+  useEffect(() => {
+    const el = carouselRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => setInView(entries[0]?.isIntersecting ?? true),
+      { threshold: 0.05 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const onVisibility = () => setTabVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  // Une seule diapositive vidéo joue : l'active, et seulement si tout est réuni pour elle.
+  useEffect(() => {
+    const playing = inView && tabVisible && !paused && motionAllowed;
+    videoRefs.current.forEach((video, idx) => {
+      if (!video) return;
+      if (playing && idx === activeIdx) {
+        video.play().catch(() => undefined);
+      } else {
+        video.pause();
+        if (idx !== activeIdx) {
+          try {
+            video.currentTime = 0;
+          } catch {
+            /* flux pas encore cherché, rien à remettre à zéro */
+          }
+        }
+      }
+    });
+  }, [activeIdx, paused, motionAllowed, inView, tabVisible, safeSlides.length]);
+
   const goPrev = () => setActiveIdx((prev) => (prev - 1 + safeSlides.length) % safeSlides.length);
   const goNext = () => setActiveIdx((prev) => (prev + 1) % safeSlides.length);
 
@@ -65,6 +109,7 @@ export function HeroCarouselBackground({
       >
         {mode === 'balayage' ? (
           <div
+            ref={carouselRef}
             data-carousel-mode="balayage"
             data-active-slide={activeIdx}
             className="flex h-full w-full transition-transform ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform"
@@ -80,11 +125,14 @@ export function HeroCarouselBackground({
               >
                 {slide.type === 'video' ? (
                   <video
+                    ref={(el) => {
+                      videoRefs.current[idx] = el;
+                    }}
                     src={slide.url}
-                    autoPlay={!paused && motionAllowed}
                     muted
                     loop
                     playsInline
+                    preload={idx === activeIdx ? 'auto' : 'metadata'}
                     className="w-full h-full object-cover scale-105"
                   />
                 ) : (
@@ -92,6 +140,7 @@ export function HeroCarouselBackground({
                     src={slide.url}
                     alt={slide.alt}
                     loading={idx === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={idx === 0 ? 'high' : undefined}
                     className={`w-full h-full object-cover transition-transform duration-[4500ms] ease-out ${
                       motionAllowed && !paused && idx === activeIdx ? 'scale-[1.08]' : 'scale-100'
                     }`}
@@ -101,7 +150,12 @@ export function HeroCarouselBackground({
             ))}
           </div>
         ) : (
-          <div data-carousel-mode="fondu" data-active-slide={activeIdx} className="relative w-full h-full">
+          <div
+            ref={carouselRef}
+            data-carousel-mode="fondu"
+            data-active-slide={activeIdx}
+            className="relative w-full h-full"
+          >
             {safeSlides.map((slide, idx) => (
               <div
                 key={`${slide.id}-${idx}`}
@@ -111,11 +165,14 @@ export function HeroCarouselBackground({
               >
                 {slide.type === 'video' ? (
                   <video
+                    ref={(el) => {
+                      videoRefs.current[idx] = el;
+                    }}
                     src={slide.url}
-                    autoPlay={!paused && motionAllowed}
                     muted
                     loop
                     playsInline
+                    preload={idx === activeIdx ? 'auto' : 'metadata'}
                     className="w-full h-full object-cover scale-105"
                   />
                 ) : (
@@ -123,6 +180,7 @@ export function HeroCarouselBackground({
                     src={slide.url}
                     alt={slide.alt}
                     loading={idx === 0 ? 'eager' : 'lazy'}
+                    fetchPriority={idx === 0 ? 'high' : undefined}
                     className="w-full h-full object-cover"
                   />
                 )}

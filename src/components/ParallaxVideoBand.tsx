@@ -15,38 +15,53 @@ export function ParallaxVideoBand({
 }) {
   const motionAllowed = useMotionAllowed();
   const [paused, setPaused] = useState(false);
+  // La vidéo de fond ne joue que lorsqu'elle est dans le champ et l'onglet actif : inutile de
+  // décoder 24 images/seconde pour personne.
+  const [bandInView, setBandInView] = useState(false);
+  const [tabVisible, setTabVisible] = useState(() => !document.hidden);
+  const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const videoUrl =
     media?.type === 'video' ? media.url : '/videos/concam-atelier-showreel.mp4';
 
   useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => setBandInView(entries[0]?.isIntersecting ?? false),
+      { threshold: 0.15 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [config.actif]);
+
+  useEffect(() => {
+    const onVisibility = () => setTabVisible(!document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  useEffect(() => {
     const el = videoRef.current;
     if (!el || !config.actif) return;
-    if (motionAllowed && !paused) {
+    if (motionAllowed && !paused && bandInView && tabVisible) {
       el.muted = true;
       el.play().catch(() => {});
     } else {
       el.pause();
     }
-  }, [motionAllowed, paused, videoUrl, config.actif]);
+  }, [motionAllowed, paused, bandInView, tabVisible, videoUrl, config.actif]);
 
   if (!config.actif) return null;
 
   const togglePlay = () => {
-    const el = videoRef.current;
-    if (!el) return;
-    if (el.paused) {
-      el.play().catch(() => {});
-      setPaused(false);
-    } else {
-      el.pause();
-      setPaused(true);
-    }
+    setPaused((p) => !p);
   };
 
   return (
     <section
+      ref={sectionRef}
       aria-label={config.titre}
       data-parallax-video="true"
       className={`relative overflow-hidden bg-[#1A1A1A] text-white ${
@@ -57,13 +72,12 @@ export function ParallaxVideoBand({
         <video
           ref={videoRef}
           src={videoUrl}
-          autoPlay={motionAllowed}
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           onCanPlay={(e) => {
-            if (motionAllowed && !paused) {
+            if (motionAllowed && !paused && bandInView && tabVisible) {
               e.currentTarget.muted = true;
               e.currentTarget.play().catch(() => {});
             }

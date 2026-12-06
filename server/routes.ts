@@ -70,21 +70,36 @@ function getClientIp(req: express.Request): string {
   return req.ip || 'unknown';
 }
 
-async function getMediaMap(): Promise<Map<
-  string,
-  { id: string; type: string; url: string; nom_fichier: string; texte_alternatif: string; largeur: number | null; hauteur: number | null; poids: number }
->> {
-  const rows = (await db.all('SELECT id, type, url, nom_fichier, texte_alternatif, largeur, hauteur, poids FROM media')) as Array<{
-    id: string;
-    type: string;
-    url: string;
-    nom_fichier: string;
-    texte_alternatif: string;
-    largeur: number | null;
-    hauteur: number | null;
-    poids: number;
-  }>;
-  return new Map(rows.map((m) => [m.id, m]));
+// Les réponses publiques sont identiques pour tous les visiteurs : le CDN peut les servir
+// de son bord (60 s) et les garder fraîches pendant les pics sans réveiller la fonction.
+const PUBLIC_GET_CACHE = 'public, s-maxage=60, stale-while-revalidate=300';
+
+interface MediaMapEntry {
+  id: string;
+  type: string;
+  url: string;
+  nom_fichier: string;
+  texte_alternatif: string;
+  largeur: number | null;
+  hauteur: number | null;
+  poids: number;
+}
+
+type MediaMap = Map<string, MediaMapEntry>;
+
+// Presque chaque endpoint publique lit ce mapping : le garder 15 s en mémoire évite de relire
+// la table media à chaque requête. Une modification admin apparaît au plus tard dans 15 s.
+const MEDIA_MAP_TTL_MS = 15_000;
+let mediaMapCache: { at: number; map: MediaMap } | null = null;
+
+async function getMediaMap(): Promise<MediaMap> {
+  if (mediaMapCache && Date.now() - mediaMapCache.at < MEDIA_MAP_TTL_MS) {
+    return mediaMapCache.map;
+  }
+  const rows = (await db.all('SELECT id, type, url, nom_fichier, texte_alternatif, largeur, hauteur, poids FROM media')) as Array<MediaMapEntry>;
+  const map = new Map(rows.map((m) => [m.id, m]));
+  mediaMapCache = { at: Date.now(), map };
+  return map;
 }
 
 export function createApiRouter(): Router {
@@ -144,6 +159,7 @@ export function createApiRouter(): Router {
       };
     });
 
+    res.setHeader('Cache-Control', PUBLIC_GET_CACHE);
     res.json({ families: enriched });
   }));
 
@@ -185,6 +201,7 @@ export function createApiRouter(): Router {
       };
     });
 
+    res.setHeader('Cache-Control', PUBLIC_GET_CACHE);
     res.json({
       family: {
         id: fam.id,
@@ -234,6 +251,7 @@ export function createApiRouter(): Router {
 
     const imageIds = JSON.parse(String(sub.images_json || '[]')) as string[];
 
+    res.setHeader('Cache-Control', PUBLIC_GET_CACHE);
     res.json({
       family: {
         id: fam.id,
@@ -317,6 +335,7 @@ export function createApiRouter(): Router {
       return true;
     });
 
+    res.setHeader('Cache-Control', PUBLIC_GET_CACHE);
     res.json({
       total: allItems.length,
       filtered_count: filtered.length,
@@ -337,6 +356,7 @@ export function createApiRouter(): Router {
       return;
     }
 
+    res.setHeader('Cache-Control', PUBLIC_GET_CACHE);
     res.json({
       page: {
         id: row.id,
@@ -360,6 +380,7 @@ export function createApiRouter(): Router {
       res.status(404).json({ error: 'Paramètres introuvables.' });
       return;
     }
+    res.setHeader('Cache-Control', PUBLIC_GET_CACHE);
     res.json({
       contact: JSON.parse(row.valeur_json),
       updated_at: row.updated_at,
@@ -372,6 +393,7 @@ export function createApiRouter(): Router {
     const config: VitrineExperienceConfig = row
       ? (JSON.parse(row.valeur_json) as VitrineExperienceConfig)
       : DEFAULT_VITRINE_EXPERIENCE;
+    res.setHeader('Cache-Control', PUBLIC_GET_CACHE);
     res.json({
       config,
       mediaMap: Object.fromEntries(mediaMap.entries()),
@@ -384,6 +406,7 @@ export function createApiRouter(): Router {
     const config: ChatbotConfig = row
       ? (JSON.parse(row.valeur_json) as ChatbotConfig)
       : DEFAULT_CHATBOT_CONFIG;
+    res.setHeader('Cache-Control', PUBLIC_GET_CACHE);
     res.json({
       config,
       updated_at: row?.updated_at ?? null,

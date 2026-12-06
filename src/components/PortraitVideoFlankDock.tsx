@@ -41,7 +41,12 @@ export function PortraitVideoFlankDock({
   const [stage, setStage] = useState<DockStage>('idle');
   const [activeIdx, setActiveIdx] = useState(0);
   const [muted, setMuted] = useState(true);
-  const [progressPct, setProgressPct] = useState(0);
+  // Barre de progression pilotée par référence DOM : la mettre dans un état React
+  // re-rendrait toute la section plusieurs fois par seconde pendant la lecture.
+  const progressRef = useRef<HTMLDivElement | null>(null);
+  const resetProgress = useCallback(() => {
+    if (progressRef.current) progressRef.current.style.width = '0%';
+  }, []);
 
   const isExpanded = stage === 'playing' && playableVideos.length > 0;
   const activeEntry = playableVideos[activeIdx] ?? playableVideos[0];
@@ -57,7 +62,7 @@ export function PortraitVideoFlankDock({
         if (entries[0]?.isIntersecting && !autoTriggeredRef.current) {
           autoTriggeredRef.current = true;
           setActiveIdx(0);
-          setProgressPct(0);
+          resetProgress();
           setStage('playing');
           observer.disconnect();
         }
@@ -79,17 +84,17 @@ export function PortraitVideoFlankDock({
     if (step.shouldRetract) {
       setStage('retracted');
       setActiveIdx(0);
-      setProgressPct(0);
+      resetProgress();
     } else {
       setActiveIdx(step.nextIndex);
-      setProgressPct(0);
+      resetProgress();
     }
   }, [activeIdx, dock, playableVideos.length]);
 
   const openDock = useCallback(() => {
     if (playableVideos.length === 0) return;
     setActiveIdx(0);
-    setProgressPct(0);
+    resetProgress();
     setStage('playing');
   }, [playableVideos.length]);
 
@@ -131,25 +136,33 @@ export function PortraitVideoFlankDock({
         </div>
       )}
 
-      {/* Split layout: Left content smoothly compresses horizontally while right-flank portrait player slides in */}
-      <div className="flex flex-col lg:flex-row lg:items-start transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]">
-        <div className="flex-1 min-w-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]">
+      {/* Split layout : sur grand écran la carte flotte au-dessus d'une réserve à droite —
+          l'entrée s'anime en transform uniquement et le contenu se recompose d'un seul coup
+          (une animation de largeur continue était la source de à-coups au défilement).
+          Sur mobile la carte s'empile sous le contenu, sans animation. */}
+      <div className="flex flex-col lg:block lg:relative">
+        <div className={`flex-1 min-w-0 ${isExpanded ? 'lg:pr-[330px] xl:pr-[365px]' : ''}`}>
           {children(isExpanded, openDock)}
         </div>
 
-        {/* Right-flank portrait video showcase column */}
+        {/* Right-flank portrait video showcase card */}
         {playableVideos.length > 0 && (
           <aside
             aria-label={`Vitrine vidéo portrait — ${sectionLabel}`}
             aria-hidden={!isExpanded}
-            className={`shrink-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden ${
-              isExpanded
-                ? 'mt-8 lg:mt-0 lg:ml-8 w-full max-w-[300px] mx-auto lg:mx-0 lg:w-[290px] xl:w-[320px] max-h-[760px] opacity-100 translate-x-0'
-                : 'w-0 max-h-0 lg:max-h-[760px] lg:w-0 lg:ml-0 opacity-0 translate-x-10 pointer-events-none'
-            }`}
+            className={`${
+              isExpanded ? 'mt-8 block' : 'hidden'
+            } lg:mt-0 lg:block lg:absolute lg:right-0 lg:inset-y-0 lg:z-30 lg:w-[330px] xl:w-[365px] lg:pointer-events-none`}
           >
+            <div
+              className={`lg:sticky lg:top-24 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                isExpanded
+                  ? 'opacity-100 translate-x-0 lg:pointer-events-auto'
+                  : 'opacity-0 translate-x-12 lg:pointer-events-none'
+              }`}
+            >
             {isExpanded && activeEntry && activeEntry.media && (
-              <div className="lg:sticky lg:top-24 rounded-2xl bg-[#1A1A1A] text-white border border-black/15 shadow-2xl overflow-hidden">
+              <div className="rounded-2xl bg-[#1A1A1A] text-white border border-black/15 shadow-2xl overflow-hidden">
                 {/* Crimson top rule */}
                 <div className="h-1 w-full bg-[#B01E23]" aria-hidden="true" />
 
@@ -189,8 +202,8 @@ export function PortraitVideoFlankDock({
                     onEnded={handleVideoEnded}
                     onTimeUpdate={(e) => {
                       const v = e.currentTarget;
-                      if (v.duration > 0) {
-                        setProgressPct(Math.round((v.currentTime / v.duration) * 100));
+                      if (progressRef.current && v.duration > 0) {
+                        progressRef.current.style.width = Math.round((v.currentTime / v.duration) * 100) + '%';
                       }
                     }}
                     className="w-full h-full object-cover"
@@ -227,8 +240,9 @@ export function PortraitVideoFlankDock({
                     {/* Clip playback progress bar */}
                     <div className="h-1 w-full bg-white/20 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#B01E23] transition-all duration-150"
-                        style={{ width: `${progressPct}%` }}
+                        ref={progressRef}
+                        className="h-full bg-[#B01E23]"
+                        style={{ width: '0%' }}
                       />
                     </div>
 
@@ -242,7 +256,7 @@ export function PortraitVideoFlankDock({
                               type="button"
                               onClick={() => {
                                 setActiveIdx(i);
-                                setProgressPct(0);
+                                resetProgress();
                               }}
                               aria-label={`Lire vidéo ${i + 1} : ${pv.titre}`}
                               className={`h-1.5 rounded-sm transition-all cursor-pointer ${
@@ -259,7 +273,7 @@ export function PortraitVideoFlankDock({
                               setActiveIdx(
                                 (activeIdx - 1 + playableVideos.length) % playableVideos.length,
                               );
-                              setProgressPct(0);
+                              resetProgress();
                             }}
                             aria-label="Vidéo précédente"
                             className="w-7 h-7 rounded bg-white/12 hover:bg-white/25 inline-flex items-center justify-center cursor-pointer"
@@ -270,7 +284,7 @@ export function PortraitVideoFlankDock({
                             type="button"
                             onClick={() => {
                               setActiveIdx((activeIdx + 1) % playableVideos.length);
-                              setProgressPct(0);
+                              resetProgress();
                             }}
                             aria-label="Vidéo suivante"
                             className="w-7 h-7 rounded bg-white/12 hover:bg-white/25 inline-flex items-center justify-center cursor-pointer"
@@ -284,6 +298,7 @@ export function PortraitVideoFlankDock({
                 </div>
               </div>
             )}
+            </div>
           </aside>
         )}
       </div>

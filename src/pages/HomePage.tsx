@@ -386,7 +386,7 @@ export function HomePage({
             {(compressed) => (
               <div
                 data-compressed={compressed ? 'true' : 'false'}
-                className={`grid transition-all duration-500 ${
+                className={`grid ${
                   compressed
                     ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-5'
                     : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'
@@ -467,7 +467,7 @@ export function HomePage({
             {(compressed) => (
               <div
                 data-compressed={compressed ? 'true' : 'false'}
-                className={`grid items-stretch transition-all duration-500 ${
+                className={`grid items-stretch ${
                   compressed ? 'grid-cols-1 md:grid-cols-2 gap-5' : 'grid-cols-1 lg:grid-cols-2 gap-8'
                 }`}
               >
