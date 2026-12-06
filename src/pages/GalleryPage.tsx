@@ -11,7 +11,7 @@ const PAGE_SIZE = 9;
 const GALLERY_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'gal-1',
-    url: '/src/assets/brand/mockup-salon-evenementiel.svg',
+    url: '/src/assets/photos/concam-bandeau-motifs.jpg',
     alt: 'Stands modulaires et réalisations événementielles Agence CONCAM',
   },
   {
@@ -21,7 +21,7 @@ const GALLERY_FALLBACK_SLIDES: HeroSlide[] = [
   },
   {
     id: 'gal-3',
-    url: '/src/assets/brand/mockup-signaletique-enseigne.svg',
+    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
     alt: 'Enseignes lumineuses 3D et signalétique d’entreprise à Conakry',
   },
   {

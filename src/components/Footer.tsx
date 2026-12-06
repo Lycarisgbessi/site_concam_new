@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Phone, Mail, MapPin, Clock, ExternalLink, MessageCircle } from 'lucide-react';
-import { ConcamLogo } from './ConcamMotifs';
+import { ConcamLogo, MotifsCornerBas } from './ConcamMotifs';
 import type { ContactParameters, FamilleService } from '../types';
 
 export function Footer({
@@ -15,9 +15,11 @@ export function Footer({
   const whatsappClean = (contact?.whatsapp_numero ?? '+224622857035').replace(/[^0-9]/g, '');
 
   return (
-    <footer className="bg-[#1A1A1A] text-white">
+    <footer className="relative overflow-hidden bg-[#1A1A1A] text-white">
+      {/* Filet multicolore officiel : rouge principal, bleu et orange en écho */}
+      <div aria-hidden="true" className="h-1.5 w-full bg-gradient-to-r from-[#B01E23] via-[#1878C0] to-[#F07800]" />
       {/* Barre rouge pleine largeur issue des affiches officielles (§3.2 & §4.2) */}
-      <div className="bg-[#B01E23] text-white">
+      <div className="relative bg-[#B01E23] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="font-display text-sm sm:text-base font-bold tracking-tight text-center sm:text-left">
             CONCAM SARL — Communication et Press · Pour une communication bien orchestrée
@@ -30,6 +32,8 @@ export function Footer({
           </Link>
         </div>
       </div>
+      {/* Motifs géométriques officiels CONCAM (extraction du bandeau), en filigrane discret */}
+      <MotifsCornerBas className="hidden lg:block absolute right-0 bottom-0 h-72 w-auto opacity-15 pointer-events-none select-none" />
 
       {/* 4 colonnes structurées (§4.2) */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">

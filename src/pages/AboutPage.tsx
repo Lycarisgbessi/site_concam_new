@@ -10,17 +10,17 @@ import type { MediaAsset, PageRecord, VitrineExperienceConfig } from '../types';
 const ABOUT_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'about-1',
-    url: '/src/assets/brand/mockup-atelier-studio.svg',
+    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
     alt: 'Studio et atelier de création graphique de l’Agence CONCAM à Conakry',
   },
   {
     id: 'about-2',
-    url: '/src/assets/brand/mockup-magazine-reussite.svg',
+    url: '/src/assets/photos/concam-logo-rouge.jpg',
     alt: 'Magazine Réussite édité par l’Agence CONCAM depuis 2016',
   },
   {
     id: 'about-3',
-    url: '/src/assets/brand/mockup-salon-evenementiel.svg',
+    url: '/src/assets/photos/concam-bandeau-motifs.jpg',
     alt: 'Dispositifs événementiels et stands réalisés par CONCAM',
   },
 ];
@@ -184,7 +184,7 @@ export function AboutPage({
                 >
                   <div className="aspect-square bg-white overflow-hidden">
                     <ResilientImage
-                      src={imgUrl ?? '/src/assets/brand/mockup-atelier-studio.svg'}
+                      src={imgUrl ?? '/src/assets/photos/concam-bandeau-ampoule.jpg'}
                       alt={etape.titre}
                       className="w-full h-full object-cover"
                     />
@@ -226,7 +226,7 @@ export function AboutPage({
               <div className="mt-8 pt-6 border-t border-black/10 flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full overflow-hidden bg-[#F4F3F3] shrink-0 border border-black/10">
                   <ResilientImage
-                    src={mediaMap[motDg.image_id]?.url ?? '/src/assets/brand/mockup-magazine-reussite.svg'}
+                    src={mediaMap[motDg.image_id]?.url ?? '/src/assets/photos/concam-logo-rouge.jpg'}
                     alt={motDg.nom}
                     className="w-full h-full object-cover"
                   />
@@ -300,7 +300,7 @@ export function AboutPage({
             <div className="lg:col-span-5 bg-[#F4F3F3] p-8 flex items-center justify-center">
               <div className="w-full max-w-xs aspect-[3/4] rounded-xl overflow-hidden shadow-2xl border border-black/10">
                 <ResilientImage
-                  src="/src/assets/brand/mockup-magazine-reussite.svg"
+                  src="/src/assets/photos/concam-logo-rouge.jpg"
                   alt="Magazine Réussite — Édition CONCAM"
                   className="w-full h-full object-cover"
                 />

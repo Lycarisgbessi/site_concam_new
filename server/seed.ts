@@ -332,6 +332,36 @@ async function seed(tx: Db): Promise<void> {
     );
   }
 
+  // 4ter. Héros d'accueil : vraies photos produits + motifs officiels (aucune diapositive
+  // portant le texte CONCAM, qui doublait le titre superposé). Mise à jour idempotente.
+  const accueilIds = [
+    '11111111-1111-4111-8111-111111111103',
+    '11111111-1111-4111-8111-111111111107',
+    '11111111-1111-4111-8111-111111111108',
+    '11111111-1111-4111-8111-111111111109',
+    '11111111-1111-4111-8111-111111111104',
+  ];
+  const vitrineRow = await tx.one<{ valeur_json: string }>(
+    'SELECT valeur_json FROM parametre_site WHERE cle = $1',
+    ['vitrine_experience'],
+  );
+  if (vitrineRow) {
+    const cfg = JSON.parse(vitrineRow.valeur_json) as {
+      hero_carousels?: Record<string, { media_ids?: string[] }>;
+    };
+    if (
+      cfg.hero_carousels?.accueil &&
+      JSON.stringify(cfg.hero_carousels.accueil.media_ids) !== JSON.stringify(accueilIds)
+    ) {
+      cfg.hero_carousels.accueil.media_ids = accueilIds;
+      await tx.run('UPDATE parametre_site SET valeur_json = $1, updated_at = $2 WHERE cle = $3', [
+        JSON.stringify(cfg),
+        now,
+        'vitrine_experience',
+      ]);
+    }
+  }
+
   // 5. Seed Pages
   const pageCount = ((await tx.one('SELECT COUNT(*) as c FROM page')) as { c: number }).c;
   if (pageCount === 0) {

@@ -13,6 +13,7 @@ import { Carousel } from '../components/Carousel';
 import {
   AmpouleWatermark,
   DotGridTexture,
+  MotifsCorner,
   ResilientImage,
   TriangleSwarm,
 } from '../components/ConcamMotifs';
@@ -42,19 +43,19 @@ import type {
 const HOME_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'home-1',
-    url: '/src/assets/brand/mockup-atelier-studio.svg',
+    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
     alt: 'Atelier de création et production de l’Agence CONCAM à Kaloum, Conakry',
     type: 'image',
   },
   {
     id: 'home-2',
-    url: '/src/assets/brand/mockup-salon-evenementiel.svg',
+    url: '/src/assets/photos/concam-bandeau-motifs.jpg',
     alt: 'Stands modulaires et dispositifs événementiels conçus par CONCAM',
     type: 'image',
   },
   {
     id: 'home-3',
-    url: '/src/assets/brand/mockup-signaletique-enseigne.svg',
+    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
     alt: 'Signalétique 3D, totems et enseignes lumineuses à Conakry',
     type: 'image',
   },
@@ -266,7 +267,7 @@ export function HomePage({
     '/src/assets/photos/concam-textile-sacs-sweats.jpg';
   const magazineImg =
     combinedMediaMap[magazine.image_id]?.url ??
-    '/src/assets/brand/mockup-magazine-reussite.svg';
+    '/src/assets/photos/concam-logo-rouge.jpg';
 
   const activeSlide = galleryItems[carouselIdx];
 
@@ -283,10 +284,13 @@ export function HomePage({
           scrimClassName="bg-gradient-to-b from-black/72 via-black/56 to-black/82"
         />
 
-        {/* Courbe géométrique rouge discrète en coin supérieur */}
-        <div
+        {/* Motifs géométriques officiels CONCAM (extraction du bandeau de l'agence) */}
+        <MotifsCorner className="hidden lg:block absolute right-0 top-0 h-[58%] w-auto opacity-90 z-[5]" />
+        <img
+          src="/src/assets/brand/concam-ampoule-web.png"
+          alt=""
           aria-hidden="true"
-          className="hidden lg:block absolute -right-28 -top-28 w-[420px] h-[420px] rounded-full bg-[#B01E23]/75 mix-blend-multiply pointer-events-none"
+          className="hidden md:block absolute left-6 lg:left-14 top-16 h-24 lg:h-32 w-auto opacity-90 z-[5] pointer-events-none select-none drop-shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
         />
 
         <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center anim-fade-up">
@@ -334,15 +338,18 @@ export function HomePage({
 
       {/* S2. CHIFFRES CLÉS — BANDE ANTHRACITE, COMPTEURS FAÇON CHRONOMÈTRE */}
       <section aria-label="Chiffres clés de l'Agence CONCAM" className="relative overflow-hidden bg-[#1A1A1A] text-white">
-        <div aria-hidden="true" className="absolute -right-24 -top-28 w-[380px] h-[380px] rounded-full bg-[#B01E23]/12 pointer-events-none" />
-        <div aria-hidden="true" className="absolute -left-28 -bottom-32 w-[320px] h-[320px] rounded-full bg-[#B01E23]/8 pointer-events-none" />
+        <MotifsCorner className="hidden lg:block absolute right-2 bottom-2 h-44 w-auto opacity-25 pointer-events-none" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
           <div className="grid grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-white/10 gap-y-12 gap-x-6">
             {chiffres.map((item, idx) => (
               <div key={idx} className="relative px-2 lg:px-6 text-center">
+                {/* Filets aux couleurs de la marque : rouge principal, bleu et orange en écho */}
                 <div
-                  className="mx-auto w-14 h-[3px] rounded-full bg-gradient-to-r from-[#B01E23] to-[#7A1A1E] anim-rule-x"
-                  style={{ animationDelay: `${180 + idx * 150}ms` }}
+                  className="mx-auto w-14 h-[3px] rounded-full anim-rule-x"
+                  style={{
+                    backgroundColor: ['#B01E23', '#1878C0', '#F07800', '#F2E9D5'][idx % 4],
+                    animationDelay: `${180 + idx * 150}ms`,
+                  }}
                 />
                 <div
                   className="mt-6 font-display font-extrabold tracking-tight leading-none"
@@ -416,7 +423,10 @@ export function HomePage({
                       className="block relative aspect-[4/3] overflow-hidden bg-[#F4F3F3]"
                     >
                       <DotGridTexture className="absolute inset-0 opacity-50" />
-                      <span className="absolute top-3 left-3 z-20 inline-flex items-center justify-center min-w-[2.4rem] h-8 px-2 rounded-md bg-[#1A1A1A]/85 text-white text-xs font-bold font-mono-tabular border border-white/15">
+                      <span
+                        className="absolute top-3 left-3 z-20 inline-flex items-center justify-center min-w-[2.4rem] h-8 px-2 rounded-md text-white text-xs font-bold font-mono-tabular border border-white/25"
+                        style={{ backgroundColor: ['#B01E23', '#1878C0', '#F07800'][idx % 3] }}
+                      >
                         {String(idx + 1).padStart(2, '0')}
                       </span>
                       <ResilientImage

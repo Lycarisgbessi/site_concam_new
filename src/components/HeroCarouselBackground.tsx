@@ -42,7 +42,7 @@ export function HeroCarouselBackground({
       : [
           {
             id: 'fallback-hero',
-            url: '/src/assets/brand/mockup-atelier-studio.svg',
+            url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
             alt: 'Atelier de création graphique et studio de production de l’Agence CONCAM à Conakry',
             type: 'image' as const,
           },

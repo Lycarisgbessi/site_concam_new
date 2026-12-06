@@ -9,44 +9,49 @@ export function ConcamLogo({
   className?: string;
 }) {
   const textColor = variant === 'inverse' ? 'text-white' : 'text-[#1A1A1A]';
-  // Ampoule en éclats, aux couleurs de la marque (rouge, bleu, orange, crème).
-  const rouge = '#B01E23';
-  const bleu = '#1878B9';
-  const orange = '#E8862D';
-  const creme = variant === 'inverse' ? '#FFFFFF' : '#F2E9D5';
 
   return (
     <span className={`inline-flex items-center gap-2.5 shrink-0 ${className}`}>
-      <svg
-        width="34"
-        height="34"
-        viewBox="0 0 64 64"
-        fill="none"
+      {/* Ampoule en éclats : image officielle EXTRAITE du fichier fourni par l'agence
+          (fond transparent, aucune reproduction) */}
+      <img
+        src="/src/assets/brand/concam-ampoule-web.png"
+        alt=""
         aria-hidden="true"
-        className="shrink-0"
-      >
-        <polygon points="10,28 22,12 24,34" fill={rouge} />
-        <polygon points="22,12 36,8 28,26" fill={bleu} />
-        <polygon points="36,8 46,15 34,27" fill={orange} />
-        <polygon points="46,15 48,29 34,29" fill={rouge} opacity="0.85" />
-        <polygon points="9,34 22,36 14,43" fill={bleu} opacity="0.8" />
-        <polygon points="22,36 34,31 28,44" fill={creme} />
-        <polygon points="34,31 44,33 36,44" fill={rouge} opacity="0.9" />
-        <polygon points="14,45 28,47 22,51" fill={bleu} opacity="0.6" />
-        <polygon points="28,47 40,45 34,51" fill={orange} opacity="0.7" />
-        <polygon points="50,5 55,8 50,11" fill={rouge} />
-        <polygon points="57,13 61,16 56,18" fill={bleu} />
-        <polygon points="53,20 57,22 52,24" fill={orange} opacity="0.85" />
-        <polygon points="46,2 50,3 48,7" fill={creme} />
-        <rect x="18" y="53" width="20" height="4.5" rx="2.25" fill={creme} />
-        <rect x="21" y="59" width="14" height="3.5" rx="1.75" fill={creme} opacity="0.85" />
-      </svg>
+        className={`h-8 w-auto shrink-0 ${
+          variant === 'default' ? 'drop-shadow-[0_0_0.6px_rgba(26,26,26,0.4)]' : ''
+        }`}
+      />
       <span
         className={`font-display text-lg sm:text-xl font-extrabold tracking-tight whitespace-nowrap ${textColor}`}
       >
         CONCAM
       </span>
     </span>
+  );
+}
+
+/** Motifs géométriques officiels CONCAM (extraction fidèle du bandeau) — décor de coin */
+export function MotifsCorner({ className = '' }: { className?: string }) {
+  return (
+    <img
+      src="/src/assets/brand/concam-motifs-web.png"
+      alt=""
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${className}`}
+    />
+  );
+}
+
+/** Motifs géométriques officiels CONCAM — version basse du motif (extraction fidèle) */
+export function MotifsCornerBas({ className = '' }: { className?: string }) {
+  return (
+    <img
+      src="/src/assets/brand/concam-motifs-bas-web.png"
+      alt=""
+      aria-hidden="true"
+      className={`pointer-events-none select-none object-contain ${className}`}
+    />
   );
 }
 

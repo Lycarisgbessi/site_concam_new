@@ -82,7 +82,7 @@ export function ParallaxVideoBand({
               e.currentTarget.play().catch(() => {});
             }
           }}
-          poster="/src/assets/brand/mockup-atelier-studio.svg"
+          poster="/src/assets/photos/concam-bandeau-ampoule.jpg"
           className="w-full h-full object-cover scale-105"
         />
       </ParallaxLayer>
