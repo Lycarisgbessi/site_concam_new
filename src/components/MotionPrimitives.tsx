@@ -132,17 +132,20 @@ export function AnimatedCounter({
       return;
     }
 
-    const duration = 650;
+    // Style chronomètre : départ de zéro, envolée rapide puis freinage exponentiel.
+    const duration = 1700;
     const start = performance.now();
-    const startVal = target > 1900 ? target - 12 : Math.max(1, Math.floor(target * 0.45));
 
     let rafId = 0;
     const tick = (now: number) => {
       const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(startVal + (target - startVal) * eased));
+      // easeOutExpo : très rapide au début, presque immobile à l'approche de la cible.
+      const eased = progress >= 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      setValue(Math.round(target * eased));
       if (progress < 1) {
         rafId = requestAnimationFrame(tick);
+      } else {
+        setValue(target);
       }
     };
     rafId = requestAnimationFrame(tick);

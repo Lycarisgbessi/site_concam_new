@@ -317,10 +317,10 @@ export function AdminVitrineMediaModule({ onDataChanged }: { onDataChanged: () =
                 Flanc droit Accueil — Section Deux Pôles (portrait)
               </option>
               <option value="parallax:accueil_milieu">
-                Vidéo Parallaxe — Page d’accueil
+                Immersion atelier — vidéo de la page d’accueil
               </option>
               <option value="parallax:services_bandeau">
-                Vidéo Parallaxe — Page Services
+                Bandeau vidéo — page Services
               </option>
               <option value="carousel:services">
                 Carrousel Bandeau — Pages Services
@@ -642,10 +642,12 @@ export function AdminVitrineMediaModule({ onDataChanged }: { onDataChanged: () =
           <Sparkles className="w-5 h-5 text-[#B01E23]" />
           <div>
             <h2 className="font-display text-lg font-bold text-[#1A1A1A]">
-              Sections Parallaxe avec vidéo en arrière-plan
+              Vidéo d’immersion — sections en parallaxe
             </h2>
             <p className="text-xs text-[#1A1A1A]/65">
-              Choisissez la vidéo animée en arrière-plan et personnalisez les textes d’accroche.
+              Choisissez la vidéo affichée en arrière-plan (section « De la conception graphique à
+              l’impression grand format » de la page d’accueil, bandeau de la page Services) et
+              personnalisez les textes d’accroche. Votre future vidéo motion design s’insère ici.
             </p>
           </div>
         </div>
@@ -658,8 +660,8 @@ export function AdminVitrineMediaModule({ onDataChanged }: { onDataChanged: () =
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="font-display text-sm font-bold text-[#1A1A1A] uppercase tracking-wide">
                     {px.placement === 'accueil_milieu'
-                      ? 'Parallaxe — Page d’accueil'
-                      : 'Parallaxe — Page Services'}
+                      ? 'Immersion Studio & Ateliers — page d’accueil'
+                      : 'Bandeau vidéo — page Services'}
                   </h3>
                   <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
                     <input

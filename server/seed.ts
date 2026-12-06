@@ -32,11 +32,16 @@ async function seed(tx: Db): Promise<void> {
       [m.id, m.type, m.url, m.storage_key, m.nom_fichier, m.texte_alternatif, m.largeur, m.hauteur, m.poids, now, now],
     );
   }
-  await tx.run('UPDATE media SET url = $1, storage_key = $2 WHERE id = $3', [
-    SEED_MEDIA[0].url,
-    SEED_MEDIA[0].storage_key,
-    SEED_MEDIA[0].id,
-  ]);
+  // Rafraîchit l'URL, la clé et le nom de chaque média seed : les visuels d'illustration
+  // évoluent entre les versions et les bases déjà installées doivent suivre sans réinstallation.
+  for (const m of SEED_MEDIA) {
+    await tx.run('UPDATE media SET url = $1, storage_key = $2, nom_fichier = $3 WHERE id = $4', [
+      m.url,
+      m.storage_key,
+      m.nom_fichier,
+      m.id,
+    ]);
+  }
 
   // 2. Seed 7 Families
   const familyCount = ((await tx.one('SELECT COUNT(*) as c FROM famille_service')) as { c: number }).c;

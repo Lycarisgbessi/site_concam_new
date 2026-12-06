@@ -9,6 +9,7 @@ import {
   Mail,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import { Carousel } from '../components/Carousel';
 import {
   AmpouleWatermark,
   DotGridTexture,
@@ -288,8 +289,8 @@ export function HomePage({
           className="hidden lg:block absolute -right-28 -top-28 w-[420px] h-[420px] rounded-full bg-[#B01E23]/75 mix-blend-multiply pointer-events-none"
         />
 
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
-          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-sm bg-white text-[#1A1A1A] text-xs font-bold tracking-wide shadow-md mb-6">
+        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center anim-fade-up">
+          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-sm bg-white text-[#1A1A1A] text-xs font-bold tracking-wide shadow-md mb-6" style={{ animationDelay: '120ms' }}>
             <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
               <polygon points="12,2 2,21 22,21" fill="#B01E23" />
             </svg>
@@ -331,23 +332,31 @@ export function HomePage({
         </div>
       </section>
 
-      {/* S2. CHIFFRES CLÉS SUR CARTE BLANCHE */}
-      <section aria-label="Chiffres clés de l'Agence CONCAM" className="relative bg-white border-b border-black/8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8">
+      {/* S2. CHIFFRES CLÉS — BANDE ANTHRACITE, COMPTEURS FAÇON CHRONOMÈTRE */}
+      <section aria-label="Chiffres clés de l'Agence CONCAM" className="relative overflow-hidden bg-[#1A1A1A] text-white">
+        <div aria-hidden="true" className="absolute -right-24 -top-28 w-[380px] h-[380px] rounded-full bg-[#B01E23]/12 pointer-events-none" />
+        <div aria-hidden="true" className="absolute -left-28 -bottom-32 w-[320px] h-[320px] rounded-full bg-[#B01E23]/8 pointer-events-none" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16">
+          <div className="grid grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-white/10 gap-y-12 gap-x-6">
             {chiffres.map((item, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl bg-[#F4F3F3] border border-black/6 p-6 text-center"
-              >
-                <div className="font-display text-3xl sm:text-4xl font-extrabold text-[#B01E23] tabular-nums">
-                  <AnimatedCounter
-                    target={item.valeur}
-                    prefix={item.prefixe ?? ''}
-                    suffix={item.suffixe ?? ''}
-                  />
+              <div key={idx} className="relative px-2 lg:px-6 text-center">
+                <div
+                  className="mx-auto w-14 h-[3px] rounded-full bg-gradient-to-r from-[#B01E23] to-[#7A1A1E] anim-rule-x"
+                  style={{ animationDelay: `${180 + idx * 150}ms` }}
+                />
+                <div
+                  className="mt-6 font-display font-extrabold tracking-tight leading-none"
+                  style={{ fontSize: 'clamp(2.4rem, 4.6vw, 3.6rem)' }}
+                >
+                  <span className="bg-gradient-to-b from-white via-white to-white/70 bg-clip-text text-transparent tabular-nums">
+                    <AnimatedCounter
+                      target={item.valeur}
+                      prefix={item.prefixe ?? ''}
+                      suffix={item.suffixe ?? ''}
+                    />
+                  </span>
                 </div>
-                <p className="mt-2 text-xs sm:text-sm font-medium text-[#1A1A1A]/80">
+                <p className="mt-4 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] text-white/55 leading-relaxed">
                   {item.label}
                 </p>
               </div>
@@ -384,66 +393,79 @@ export function HomePage({
             sectionLabel="Nos Services"
           >
             {(compressed) => (
-              <div
-                data-compressed={compressed ? 'true' : 'false'}
-                className={`grid ${
-                  compressed
-                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-5'
-                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'
+              <Carousel
+                label="Familles de services CONCAM"
+                autoplayMs={5600}
+                ariaLabelPrev="Famille précédente"
+                ariaLabelNext="Famille suivante"
+                slideClassName={`w-[84%] sm:w-[calc(50%-12px)] ${
+                  compressed ? 'lg:w-[calc(50%-12px)]' : 'lg:w-[calc(33.333%-16px)]'
                 }`}
               >
                 {families.map((fam, idx) => (
-                  <RevealOnScroll key={fam.id} delay={idx * 0.04}>
-                    <article className="group h-full flex flex-col bg-white rounded-xl border border-black/8 overflow-hidden hover:border-[#B01E23]/40 transition-colors">
+                  <article
+                    key={fam.id}
+                    className="group relative h-full flex flex-col bg-white rounded-xl border border-black/8 overflow-hidden card-lift"
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#B01E23] to-[#7A1A1E] origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-20"
+                    />
+                    <Link
+                      to={`/services/${fam.slug}`}
+                      className="block relative aspect-[4/3] overflow-hidden bg-[#F4F3F3]"
+                    >
+                      <DotGridTexture className="absolute inset-0 opacity-50" />
+                      <span className="absolute top-3 left-3 z-20 inline-flex items-center justify-center min-w-[2.4rem] h-8 px-2 rounded-md bg-[#1A1A1A]/85 text-white text-xs font-bold font-mono-tabular border border-white/15">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <ResilientImage
+                        src={fam.media_couverture?.url}
+                        alt={fam.media_couverture?.texte_alternatif || fam.nom}
+                        className="relative z-10 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.07]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-0 z-10 bg-gradient-to-t from-[#1A1A1A]/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
+                      />
+                    </Link>
+                    <div className="p-5 flex-1 flex flex-col justify-between">
+                      <div>
+                        <div className="text-xs text-[#1A1A1A]/60 font-medium mb-1.5">
+                          {fam.pole} · <span className="tabular-nums">{fam.sous_services_count}</span> solutions
+                        </div>
+                        <h3 className="font-display text-lg font-bold text-[#1A1A1A] group-hover:text-[#B01E23] transition-colors">
+                          <Link to={`/services/${fam.slug}`}>{fam.nom}</Link>
+                        </h3>
+                        <p className="mt-2 text-sm text-[#1A1A1A]/75 line-clamp-2">{fam.resume}</p>
+                        <ul className="mt-3 pt-3 border-t border-black/8 space-y-1">
+                          {(fam.exemples ?? []).slice(0, 3).map((ex) => (
+                            <li key={ex.id}>
+                              <Link
+                                to={`/services/${fam.slug}/${ex.slug}`}
+                                className="text-xs text-[#1A1A1A]/80 hover:text-[#B01E23] flex items-center gap-1.5"
+                              >
+                                <span
+                                  className="w-1 h-1 rounded-full bg-[#B01E23] shrink-0"
+                                  aria-hidden="true"
+                                />
+                                <span className="truncate">{ex.nom}</span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                       <Link
                         to={`/services/${fam.slug}`}
-                        className="block relative aspect-[4/3] overflow-hidden bg-[#F4F3F3]"
+                        className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#B01E23] hover:text-[#7A1A1E]"
                       >
-                        <DotGridTexture className="absolute inset-0 opacity-50" />
-                        <ResilientImage
-                          src={fam.media_couverture?.url}
-                          alt={fam.media_couverture?.texte_alternatif || fam.nom}
-                          className="relative z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
+                        <span>Découvrir la famille</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={1.5} />
                       </Link>
-                      <div className="p-5 flex-1 flex flex-col justify-between">
-                        <div>
-                          <div className="text-xs text-[#1A1A1A]/60 font-medium mb-1.5">
-                            {fam.pole} · <span className="tabular-nums">{fam.sous_services_count}</span> solutions
-                          </div>
-                          <h3 className="font-display text-lg font-bold text-[#1A1A1A] group-hover:text-[#B01E23] transition-colors">
-                            <Link to={`/services/${fam.slug}`}>{fam.nom}</Link>
-                          </h3>
-                          <p className="mt-2 text-sm text-[#1A1A1A]/75 line-clamp-2">{fam.resume}</p>
-                          <ul className="mt-3 pt-3 border-t border-black/8 space-y-1">
-                            {(fam.exemples ?? []).slice(0, 3).map((ex) => (
-                              <li key={ex.id}>
-                                <Link
-                                  to={`/services/${fam.slug}/${ex.slug}`}
-                                  className="text-xs text-[#1A1A1A]/80 hover:text-[#B01E23] flex items-center gap-1.5"
-                                >
-                                  <span
-                                    className="w-1 h-1 rounded-full bg-[#B01E23] shrink-0"
-                                    aria-hidden="true"
-                                  />
-                                  <span className="truncate">{ex.nom}</span>
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                        <Link
-                          to={`/services/${fam.slug}`}
-                          className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#B01E23] hover:text-[#7A1A1E]"
-                        >
-                          <span>Découvrir la famille</span>
-                          <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        </Link>
-                      </div>
-                    </article>
-                  </RevealOnScroll>
+                    </div>
+                  </article>
                 ))}
-              </div>
+              </Carousel>
             )}
           </PortraitVideoFlankDock>
         </div>
@@ -601,15 +623,31 @@ export function HomePage({
                 onMouseLeave={() => setCarouselPaused(false)}
                 className="relative rounded-2xl overflow-hidden bg-white border border-black/10 grid grid-cols-1 lg:grid-cols-12 items-stretch"
               >
-                <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[420px] bg-[#1A1A1A] overflow-hidden">
-                  <ResilientImage
-                    src={activeSlide.media.url}
-                    alt={activeSlide.media.texte_alternatif || activeSlide.titre}
-                    className="w-full h-full object-cover"
+                {/* Barre d'avancement de la lecture automatique (transform uniquement) */}
+                <div aria-hidden="true" className="absolute top-0 left-0 right-0 h-[3px] z-20 bg-black/5 overflow-hidden">
+                  <div
+                    key={carouselIdx}
+                    className="h-full w-full bg-[#B01E23] origin-left anim-progress"
+                    style={{
+                      animationDuration: '4500ms',
+                      animationPlayState: carouselPaused || !motionAllowed ? 'paused' : 'running',
+                      opacity: carouselPaused || !motionAllowed ? 0 : 1,
+                    }}
                   />
                 </div>
+
+                <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:min-h-[420px] bg-[#1A1A1A] overflow-hidden">
+                  {/* Clé par réalisation : chaque changement rejoue le fondu + zoom */}
+                  <div key={activeSlide.id} className="anim-fade-scale w-full h-full">
+                    <ResilientImage
+                      src={activeSlide.media.url}
+                      alt={activeSlide.media.texte_alternatif || activeSlide.titre}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
                 <div className="lg:col-span-5 p-8 lg:p-10 flex flex-col justify-between bg-white">
-                  <div>
+                  <div key={`texte-${activeSlide.id}`} className="anim-fade-up">
                     <div className="text-xs font-semibold text-[#B01E23] uppercase tracking-wider">
                       {activeSlide.famille?.nom ?? 'Réalisation CONCAM'} ·{' '}
                       <span className="tabular-nums">
@@ -659,6 +697,31 @@ export function HomePage({
                 </div>
               </div>
             )}
+
+            {/* Vignettes cliquables */}
+            <div
+              className="mt-6 flex items-center gap-3 overflow-x-auto scrollbar-hide pb-1"
+              role="tablist"
+              aria-label="Choisir une réalisation"
+            >
+              {galleryItems.map((it, idx) => (
+                <button
+                  key={it.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === carouselIdx}
+                  aria-label={`Afficher la réalisation ${idx + 1} : ${it.titre}`}
+                  onClick={() => setCarouselIdx(idx)}
+                  className={`relative shrink-0 w-24 h-16 rounded-lg overflow-hidden border-2 cursor-pointer transition-all duration-300 ${
+                    idx === carouselIdx
+                      ? 'border-[#B01E23] opacity-100 scale-[1.03]'
+                      : 'border-transparent opacity-55 hover:opacity-90'
+                  }`}
+                >
+                  <ResilientImage src={it.media.url} alt="" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
           </div>
         </section>
       )}
