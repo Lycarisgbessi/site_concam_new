@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import express, { type Router } from 'express';
 import multer from 'multer';
-import { db, nowIso } from './db';
+import { db, nowIso } from './db.js';
 import {
   adminBootstrapSchema,
   albumInputSchema,
@@ -21,9 +21,9 @@ import {
   userCreateSchema,
   userUpdateSchema,
   vitrineExperienceSchema,
-} from '../src/shared/schemas';
-import { DEFAULT_CHATBOT_CONFIG, DEFAULT_VITRINE_EXPERIENCE } from './seedData';
-import type { ChatbotConfig, VitrineExperienceConfig } from '../src/types';
+} from '../src/shared/schemas.js';
+import { DEFAULT_CHATBOT_CONFIG, DEFAULT_VITRINE_EXPERIENCE } from './seedData.js';
+import type { ChatbotConfig, VitrineExperienceConfig } from '../src/types.js';
 import {
   canDeleteFamily,
   canDeleteMedia,
@@ -32,7 +32,7 @@ import {
   slugify,
   validateUploadFile,
   type ContactMessageExportRow,
-} from '../src/shared/utils';
+} from '../src/shared/utils.js';
 import {
   clearSessionCookie,
   contactRateBucket,
@@ -46,9 +46,9 @@ import {
   signSessionToken,
   verifyPasswordArgon2id,
   type AuthenticatedRequest,
-} from './security';
-import { ah } from './asyncHandler';
-import { deleteUpload, isUploadName, makeUploadName, saveUpload } from './storage';
+} from './security.js';
+import { ah } from './asyncHandler.js';
+import { deleteUpload, isUploadName, makeUploadName, saveUpload } from './storage.js';
 
 // Les fichiers arrivent en mémoire puis sont enregistrés dans PostgreSQL (voir storage.ts) :
 // l'hébergement serverless n'offre aucun disque persistant.
@@ -495,7 +495,7 @@ export function createApiRouter(): Router {
         : undefined;
 
     if (token) {
-      const { verifySessionToken } = await import('./security');
+      const { verifySessionToken } = await import('./security.js');
       const payload = await verifySessionToken(token);
       if (payload) {
         const dbUser = (await db.one('SELECT id, email, nom, role, actif FROM users WHERE id = $1', [payload.sub])) as

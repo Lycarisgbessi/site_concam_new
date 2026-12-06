@@ -2,7 +2,7 @@
 // (voir vercel.json) sont confiées à l'application Express de server.ts ; l'amorçage de la
 // base tourne une seule fois par instance chaude, via dbReady().
 import type { IncomingMessage, ServerResponse } from 'http';
-import { app, dbReady } from '../server.ts';
+import { app, dbReady } from '../server.js';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
   try {

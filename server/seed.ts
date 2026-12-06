@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { BOOT_LOCK_KEY, nowIso, withTransaction, type Db } from './db';
+import { BOOT_LOCK_KEY, nowIso, withTransaction, type Db } from './db.js';
 import {
   SEED_MEDIA,
   SEED_FAMILIES,
@@ -8,8 +8,8 @@ import {
   SEED_PAGES,
   DEFAULT_VITRINE_EXPERIENCE,
   DEFAULT_CHATBOT_CONFIG,
-} from './seedData';
-import { hashPasswordArgon2id } from './security';
+} from './seedData.js';
+import { hashPasswordArgon2id } from './security.js';
 
 /**
  * Installe les données de démonstration (médias, services, galerie, pages, paramètres).

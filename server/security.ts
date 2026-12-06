@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { argon2id, argon2Verify } from 'hash-wasm';
 import { SignJWT, jwtVerify } from 'jose';
 import type { Request, Response, NextFunction } from 'express';
-import { db, nowIso } from './db';
+import { db, nowIso } from './db.js';
 
 const EPHEMERAL_SECRET = crypto.randomBytes(32).toString('hex');
 

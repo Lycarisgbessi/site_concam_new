@@ -3,11 +3,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import { ah } from './server/asyncHandler';
-import { db, initSchema } from './server/db';
-import { runSeed } from './server/seed';
-import { createApiRouter } from './server/routes';
-import { isUploadName, readUpload, type StoredUpload } from './server/storage';
+import { ah } from './server/asyncHandler.js';
+import { db, initSchema } from './server/db.js';
+import { runSeed } from './server/seed.js';
+import { createApiRouter } from './server/routes.js';
+import { isUploadName, readUpload, type StoredUpload } from './server/storage.js';
 
 dotenv.config({ quiet: true });
 

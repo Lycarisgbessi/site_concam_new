@@ -1,6 +1,6 @@
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { db, nowIso } from './db';
+import { db, nowIso } from './db.js';
 
 // Nom de fichier accepté : UUID généré par le serveur + extension nettoyée.
 const UPLOAD_NAME_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[a-z0-9.]{1,24}$/;
