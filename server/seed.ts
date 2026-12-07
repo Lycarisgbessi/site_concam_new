@@ -2,6 +2,9 @@ import crypto from 'node:crypto';
 import { BOOT_LOCK_KEY, nowIso, withTransaction, type Db } from './db.js';
 import {
   SEED_MEDIA,
+  SEED_MEDIA_SERVICES,
+  SUB_SERVICE_IMAGES,
+  FAMILY_COVER_UPDATES,
   SEED_FAMILIES,
   SEED_SUB_SERVICES,
   OFFICIAL_CONTACT_SETTINGS,
@@ -24,7 +27,7 @@ async function seed(tx: Db): Promise<void> {
   const now = nowIso();
 
   // 1. Seed Media (idempotent per record so existing DBs pick up new seeded videos)
-  for (const m of SEED_MEDIA) {
+  for (const m of [...SEED_MEDIA, ...SEED_MEDIA_SERVICES]) {
     await tx.run(
       `INSERT INTO media (id, type, url, storage_key, nom_fichier, texte_alternatif, largeur, hauteur, poids, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
@@ -34,7 +37,7 @@ async function seed(tx: Db): Promise<void> {
   }
   // Rafraîchit l'URL, la clé et le nom de chaque média seed : les visuels d'illustration
   // évoluent entre les versions et les bases déjà installées doivent suivre sans réinstallation.
-  for (const m of SEED_MEDIA) {
+  for (const m of [...SEED_MEDIA, ...SEED_MEDIA_SERVICES]) {
     await tx.run('UPDATE media SET url = $1, storage_key = $2, nom_fichier = $3 WHERE id = $4', [
       m.url,
       m.storage_key,
@@ -358,6 +361,50 @@ async function seed(tx: Db): Promise<void> {
         JSON.stringify(cfg),
         now,
         'vitrine_experience',
+      ]);
+    }
+  }
+
+  // 4quater. Illustrations des sous-services (images fournies par l'agence) : on n'écrase
+  // jamais une sélection faite dans l'admin — seules les combinaisons d'origine du jeu de
+  // démonstration sont remplacées par l'image du produit.
+  const estDOrigine = (ids: string[]) =>
+    ids.length > 0 && ids.every((mid: string) => /^11111111-1111-4111-8111-1111111111(01|02|03|04|05|06|07|08|09|10)$/.test(mid));
+  for (const lien of SUB_SERVICE_IMAGES) {
+    const sub = await tx.one<{ id: string; images_json: string }>(
+      `SELECT s.id, s.images_json
+       FROM sous_service s JOIN famille_service f ON f.id = s.famille_id
+       WHERE f.slug = $1 AND s.slug = $2 AND s.deleted_at IS NULL`,
+      [lien.familleSlug, lien.subSlug],
+    );
+    if (!sub) continue;
+    let actuelles: string[] = [];
+    try {
+      actuelles = JSON.parse(sub.images_json || '[]') as string[];
+    } catch {
+      actuelles = [];
+    }
+    if (estDOrigine(actuelles) && !actuelles.includes(lien.mediaId)) {
+      await tx.run('UPDATE sous_service SET images_json = $1, updated_at = $2 WHERE id = $3', [
+        JSON.stringify([lien.mediaId]),
+        now,
+        sub.id,
+      ]);
+    }
+  }
+
+  // Couvertures de familles : remplacées par une vraie illustration si encore d'origine.
+  for (const cov of FAMILY_COVER_UPDATES) {
+    const fam = await tx.one<{ id: string; media_couverture_id: string | null }>(
+      'SELECT id, media_couverture_id FROM famille_service WHERE slug = $1 AND deleted_at IS NULL',
+      [cov.familleSlug],
+    );
+    if (!fam || !fam.media_couverture_id) continue;
+    if (estDOrigine([fam.media_couverture_id]) && fam.media_couverture_id !== cov.mediaId) {
+      await tx.run('UPDATE famille_service SET media_couverture_id = $1, updated_at = $2 WHERE id = $3', [
+        cov.mediaId,
+        now,
+        fam.id,
       ]);
     }
   }
