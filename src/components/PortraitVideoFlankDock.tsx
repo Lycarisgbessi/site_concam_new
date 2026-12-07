@@ -136,12 +136,12 @@ export function PortraitVideoFlankDock({
         </div>
       )}
 
-      {/* Split layout : sur grand écran la carte flotte au-dessus d'une réserve à droite —
-          l'entrée s'anime en transform uniquement et le contenu se recompose d'un seul coup
-          (une animation de largeur continue était la source de à-coups au défilement).
-          Sur mobile la carte s'empile sous le contenu, sans animation. */}
-      <div className="flex flex-col lg:block lg:relative">
-        <div className={`flex-1 min-w-0 ${isExpanded ? 'lg:pr-[330px] xl:pr-[365px]' : ''}`}>
+      {/* Split layout : sur grand écran la vitrine possède SA COLONNE RÉSERVÉE en permanence
+          (largeur fixe dans le flux) — la carte ne peut donc jamais empiéter sur les cartes
+          voisines, et le contenu ne bouge pas à l'ouverture. L'entrée s'anime uniquement en
+          transform/opacity. Sur mobile la carte s'empile sous le contenu. */}
+      <div className="flex flex-col lg:flex-row lg:gap-8">
+        <div className="flex-1 min-w-0">
           {children(isExpanded, openDock)}
         </div>
 
@@ -152,13 +152,11 @@ export function PortraitVideoFlankDock({
             aria-hidden={!isExpanded}
             className={`${
               isExpanded ? 'mt-8 block' : 'hidden'
-            } lg:mt-0 lg:block lg:absolute lg:right-0 lg:inset-y-0 lg:z-30 lg:w-[330px] xl:w-[365px] lg:pointer-events-none`}
+            } lg:mt-0 lg:block shrink-0 lg:w-[300px] xl:w-[330px] lg:self-stretch`}
           >
             <div
-              className={`lg:sticky lg:top-24 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                isExpanded
-                  ? 'opacity-100 translate-x-0 lg:pointer-events-auto'
-                  : 'opacity-0 translate-x-12 lg:pointer-events-none'
+              className={`lg:sticky lg:top-20 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                isExpanded ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-10'
               }`}
             >
             {isExpanded && activeEntry && activeEntry.media && (
@@ -190,8 +188,9 @@ export function PortraitVideoFlankDock({
                   </div>
                 </div>
 
-                {/* 9:16 Portrait Video Player */}
-                <div className="relative aspect-[9/16] bg-black overflow-hidden">
+                {/* 9:16 Portrait Video Player — hauteur bornée sur grand écran pour que la
+                    carte tienne toujours dans sa section, sans déborder sur les voisines */}
+                <div className="relative aspect-[9/16] lg:aspect-auto lg:h-[min(50vh,430px)] bg-black overflow-hidden">
                   <video
                     ref={videoRef}
                     key={`${activeEntry.id}-${activeEntry.media.id}`}
