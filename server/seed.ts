@@ -335,14 +335,14 @@ async function seed(tx: Db): Promise<void> {
     );
   }
 
-  // 4ter. Héros d'accueil : vraies photos produits + motifs officiels (aucune diapositive
-  // portant le texte CONCAM, qui doublait le titre superposé). Mise à jour idempotente.
+  // 4ter. Héros d'accueil : uniquement les vraies photos produits (4 diapositives
+  // nettes — aucun recadrage du bandeau, désormais retiré de tout le site).
+  // Mise à jour idempotente.
   const accueilIds = [
     '11111111-1111-4111-8111-111111111103',
     '11111111-1111-4111-8111-111111111107',
     '11111111-1111-4111-8111-111111111108',
     '11111111-1111-4111-8111-111111111109',
-    '11111111-1111-4111-8111-111111111104',
   ];
   const vitrineRow = await tx.one<{ valeur_json: string }>(
     'SELECT valeur_json FROM parametre_site WHERE cle = $1',
@@ -405,6 +405,284 @@ async function seed(tx: Db): Promise<void> {
         cov.mediaId,
         now,
         fam.id,
+      ]);
+    }
+  }
+
+  // 4quinquies. Contenus de pages : chiffres clés corrigés (« 2016 » seul, label
+  // « Magazine Réussite », « 07 » sur deux chiffres), visuel du pôle Création
+  // remplacé et frise a-propos illustrée par de vraies images. Idempotent : seules
+  // les valeurs d'origine du jeu de démonstration sont réécrites.
+  const anciensMediasDemo = [
+    '11111111-1111-4111-8111-111111111101',
+    '11111111-1111-4111-8111-111111111102',
+    '11111111-1111-4111-8111-111111111104',
+    '11111111-1111-4111-8111-111111111105',
+    '11111111-1111-4111-8111-111111111106',
+  ];
+  for (const pageRow of (await tx.all<{ slug: string; contenu_json: string }>(
+    'SELECT slug, contenu_json FROM page WHERE slug IN ($1, $2)',
+    ['accueil', 'a-propos'],
+  )) as Array<{ slug: string; contenu_json: string }>) {
+    let contenu: Record<string, unknown>;
+    try {
+      contenu = JSON.parse(pageRow.contenu_json || '{}') as Record<string, unknown>;
+    } catch {
+      continue;
+    }
+    let modifie = false;
+
+    if (pageRow.slug === 'accueil') {
+      const chiffres = contenu.chiffres_cles as Array<Record<string, unknown>> | undefined;
+      if (Array.isArray(chiffres)) {
+        for (const c of chiffres) {
+          if (c.label === 'Lancement du magazine Réussite') {
+            c.label = 'Magazine Réussite';
+            delete c.prefixe;
+            modifie = true;
+          }
+          if (c.label === 'Familles de services' && c.valeur === 7 && !c.pad) {
+            c.pad = 2;
+            modifie = true;
+          }
+        }
+      }
+      const poles = contenu.deux_poles as Record<string, unknown> | undefined;
+      if (poles && poles.creation_image_id === '11111111-1111-4111-8111-111111111102') {
+        poles.creation_image_id = '11111111-1111-4111-8111-111111111412';
+        modifie = true;
+      }
+    }
+
+    if (pageRow.slug === 'a-propos') {
+      const frise = contenu.frise_histoire as Array<Record<string, unknown>> | undefined;
+      if (Array.isArray(frise)) {
+        const remapFrise: Record<string, string> = {
+          '2010': '11111111-1111-4111-8111-111111111416',
+          'Octobre 2016': '11111111-1111-4111-8111-111111111501',
+          'Mars 2025': '11111111-1111-4111-8111-111111111445',
+        };
+        for (const etape of frise) {
+          const cible = remapFrise[String(etape.annee)];
+          if (
+            cible &&
+            typeof etape.image_id === 'string' &&
+            anciensMediasDemo.includes(etape.image_id) &&
+            etape.image_id !== cible
+          ) {
+            etape.image_id = cible;
+            modifie = true;
+          }
+        }
+      }
+    }
+
+    if (modifie) {
+      await tx.run('UPDATE page SET contenu_json = $1, updated_at = $2 WHERE slug = $3', [
+        JSON.stringify(contenu),
+        now,
+        pageRow.slug,
+      ]);
+    }
+  }
+
+  // 4sexies. Galerie : les éléments du jeu initial (medias 101-106, images tronquées
+  // ou génériques) affichent désormais la vraie illustration de leur service.
+  const GALERIE_REMAPPAGE: Array<{ titre: string; mediaId: string; anciens?: string[] }> = [
+    { titre: 'Pack bienvenue collaborateurs — Conakry', mediaId: '11111111-1111-4111-8111-111111111410',
+      // Ce premier élément du jeu initial partageait la photo textile (103) :
+      // on l'élargit au coffret-cadeau, plus fidèle au titre.
+      anciens: [...[
+        '11111111-1111-4111-8111-111111111101',
+        '11111111-1111-4111-8111-111111111102',
+        '11111111-1111-4111-8111-111111111104',
+        '11111111-1111-4111-8111-111111111105',
+        '11111111-1111-4111-8111-111111111106',
+      ], '11111111-1111-4111-8111-111111111103'] },
+    { titre: 'Coffret direction & papeterie exécutive', mediaId: '11111111-1111-4111-8111-111111111456' },
+    { titre: 'Textiles et sacs événementiels institutionnels', mediaId: '11111111-1111-4111-8111-111111111407' },
+    { titre: 'Habillage mural géométrique & open-space', mediaId: '11111111-1111-4111-8111-111111111418' },
+    { titre: 'Vitrophanie et lettrage vitrine d’accueil', mediaId: '11111111-1111-4111-8111-111111111413' },
+    { titre: 'Stand modulaire salon professionnel — Kaloum', mediaId: '11111111-1111-4111-8111-111111111420' },
+    { titre: 'Espace presse et conférences institutionnelles', mediaId: '11111111-1111-4111-8111-111111111445' },
+    { titre: 'Série de roll-ups institutionnels 85x200 cm', mediaId: '11111111-1111-4111-8111-111111111446' },
+    { titre: 'Panneau d’affichage rétroéclairé grand format', mediaId: '11111111-1111-4111-8111-111111111433' },
+    { titre: 'Enseigne 3D rétroéclairée & totem d’entrée', mediaId: '11111111-1111-4111-8111-111111111436' },
+    { titre: 'Signalétique intérieure & plaques de portes', mediaId: '11111111-1111-4111-8111-111111111438' },
+    { titre: 'Identité papeterie : cartes, chemises et carnets', mediaId: '11111111-1111-4111-8111-111111111452' },
+    { titre: 'Brochures institutionnelles dos carré collé', mediaId: '11111111-1111-4111-8111-111111111455' },
+    { titre: 'Magazine Réussite — Dossier Leadership & Entrepreneuriat', mediaId: '11111111-1111-4111-8111-111111111462' },
+    { titre: 'Rapports annuels et bulletins institutionnels', mediaId: '11111111-1111-4111-8111-111111111463' },
+  ];
+  for (const remap of GALERIE_REMAPPAGE) {
+    await tx.run(
+      `UPDATE item_galerie
+       SET media_id = $1, updated_at = $2
+       WHERE titre = $3 AND media_id = ANY($4::uuid[])`,
+      [
+        remap.mediaId,
+        now,
+        remap.titre,
+        remap.anciens ?? anciensMediasDemo,
+      ],
+    );
+  }
+
+  // 4septies. Galerie : un élément ajouté pour chaque sous-service illustré restant,
+  // rangé dans l'album de sa famille — la galerie couvre visuellement tout le catalogue.
+  const GALERIE_AJOUTS: Array<{ id: string; familleSlug: string; subSlug: string; mediaId: string }> = [
+    { id: '22222222-2222-4222-8222-222222222501', familleSlug: 'objets-publicitaires', subSlug: 'porte-cles-publicitaires', mediaId: '11111111-1111-4111-8111-111111111402' },
+    { id: '22222222-2222-4222-8222-222222222502', familleSlug: 'objets-publicitaires', subSlug: 'mugs-et-tasses-personnalises', mediaId: '11111111-1111-4111-8111-111111111404' },
+    { id: '22222222-2222-4222-8222-222222222503', familleSlug: 'objets-publicitaires', subSlug: 't-shirts-et-polos-personnalises', mediaId: '11111111-1111-4111-8111-111111111405' },
+    { id: '22222222-2222-4222-8222-222222222504', familleSlug: 'objets-publicitaires', subSlug: 'casquettes-et-chapeaux-publicitaires', mediaId: '11111111-1111-4111-8111-111111111406' },
+    { id: '22222222-2222-4222-8222-222222222505', familleSlug: 'objets-publicitaires', subSlug: 'parapluies-publicitaires', mediaId: '11111111-1111-4111-8111-111111111409' },
+    { id: '22222222-2222-4222-8222-222222222506', familleSlug: 'objets-publicitaires', subSlug: 'power-banks-personnalises', mediaId: '11111111-1111-4111-8111-111111111442' },
+    { id: '22222222-2222-4222-8222-222222222507', familleSlug: 'objets-publicitaires', subSlug: 'gourdes-et-bouteilles-isothermes', mediaId: '11111111-1111-4111-8111-111111111443' },
+    { id: '22222222-2222-4222-8222-222222222511', familleSlug: 'decoration-numerique', subSlug: 'stickers-et-autocollants-decoupes', mediaId: '11111111-1111-4111-8111-111111111411' },
+    { id: '22222222-2222-4222-8222-222222222512', familleSlug: 'decoration-numerique', subSlug: 'papier-peint-personnalise', mediaId: '11111111-1111-4111-8111-111111111412' },
+    { id: '22222222-2222-4222-8222-222222222513', familleSlug: 'decoration-numerique', subSlug: 'total-covering-et-marquage-vehicules', mediaId: '11111111-1111-4111-8111-111111111414' },
+    { id: '22222222-2222-4222-8222-222222222514', familleSlug: 'decoration-numerique', subSlug: 'tableaux-et-toiles-canvas', mediaId: '11111111-1111-4111-8111-111111111415' },
+    { id: '22222222-2222-4222-8222-222222222515', familleSlug: 'decoration-numerique', subSlug: 'films-depolis-et-intimite', mediaId: '11111111-1111-4111-8111-111111111417' },
+    { id: '22222222-2222-4222-8222-222222222516', familleSlug: 'decoration-numerique', subSlug: 'decoration-de-stands-interieurs', mediaId: '11111111-1111-4111-8111-111111111419' },
+    { id: '22222222-2222-4222-8222-222222222521', familleSlug: 'salon-et-evenementiel', subSlug: 'comptoirs-accueil-personnalises', mediaId: '11111111-1111-4111-8111-111111111421' },
+    { id: '22222222-2222-4222-8222-222222222522', familleSlug: 'salon-et-evenementiel', subSlug: 'arches-et-totems-evenementiels', mediaId: '11111111-1111-4111-8111-111111111422' },
+    { id: '22222222-2222-4222-8222-222222222523', familleSlug: 'salon-et-evenementiel', subSlug: 'tapis-rouge-et-moquettes-imprimees', mediaId: '11111111-1111-4111-8111-111111111423' },
+    { id: '22222222-2222-4222-8222-222222222524', familleSlug: 'salon-et-evenementiel', subSlug: 'tentes-et-barnums-publicitaires', mediaId: '11111111-1111-4111-8111-111111111426' },
+    { id: '22222222-2222-4222-8222-222222222525', familleSlug: 'salon-et-evenementiel', subSlug: 'kits-complets-conference-seminaire', mediaId: '11111111-1111-4111-8111-111111111427' },
+    { id: '22222222-2222-4222-8222-222222222531', familleSlug: 'presentoirs-et-affichage', subSlug: 'drapeaux-publicitaires-beach-flags', mediaId: '11111111-1111-4111-8111-111111111429' },
+    { id: '22222222-2222-4222-8222-222222222532', familleSlug: 'presentoirs-et-affichage', subSlug: 'chevalets-de-rue-et-stop-trottoirs', mediaId: '11111111-1111-4111-8111-111111111431' },
+    { id: '22222222-2222-4222-8222-222222222533', familleSlug: 'presentoirs-et-affichage', subSlug: 'porte-brochures-et-presentoirs-comptoir', mediaId: '11111111-1111-4111-8111-111111111432' },
+    { id: '22222222-2222-4222-8222-222222222534', familleSlug: 'presentoirs-et-affichage', subSlug: 'totems-exterieurs-et-interieurs', mediaId: '11111111-1111-4111-8111-111111111434' },
+    { id: '22222222-2222-4222-8222-222222222535', familleSlug: 'presentoirs-et-affichage', subSlug: 'baches-et-banderoles-grand-format', mediaId: '11111111-1111-4111-8111-111111111447' },
+    { id: '22222222-2222-4222-8222-222222222541', familleSlug: 'signaletique-entreprise', subSlug: 'enseignes-non-lumineuses', mediaId: '11111111-1111-4111-8111-111111111437' },
+    { id: '22222222-2222-4222-8222-222222222542', familleSlug: 'signaletique-entreprise', subSlug: 'panneaux-directionnels-et-flechage', mediaId: '11111111-1111-4111-8111-111111111439' },
+    { id: '22222222-2222-4222-8222-222222222543', familleSlug: 'signaletique-entreprise', subSlug: 'signaletique-de-securite-et-incendie', mediaId: '11111111-1111-4111-8111-111111111440' },
+    { id: '22222222-2222-4222-8222-222222222544', familleSlug: 'signaletique-entreprise', subSlug: 'totems-directionnels-de-site', mediaId: '11111111-1111-4111-8111-111111111441' },
+    { id: '22222222-2222-4222-8222-222222222545', familleSlug: 'signaletique-entreprise', subSlug: 'numerotation-et-plaques-de-portes', mediaId: '11111111-1111-4111-8111-111111111449' },
+    { id: '22222222-2222-4222-8222-222222222551', familleSlug: 'impression-papier', subSlug: 'flyers-et-tracts-promotionnels', mediaId: '11111111-1111-4111-8111-111111111453' },
+    { id: '22222222-2222-4222-8222-222222222552', familleSlug: 'impression-papier', subSlug: 'depliants-2-ou-3-volets', mediaId: '11111111-1111-4111-8111-111111111454' },
+    { id: '22222222-2222-4222-8222-222222222553', familleSlug: 'impression-papier', subSlug: 'chemises-a-rabats-personnalisees', mediaId: '11111111-1111-4111-8111-111111111457' },
+    { id: '22222222-2222-4222-8222-222222222554', familleSlug: 'impression-papier', subSlug: 'calendriers-muraux-et-de-bureau', mediaId: '11111111-1111-4111-8111-111111111459' },
+    { id: '22222222-2222-4222-8222-222222222555', familleSlug: 'impression-papier', subSlug: 'etiquettes-adhesives-en-planche-ou-rouleau', mediaId: '11111111-1111-4111-8111-111111111461' },
+    { id: '22222222-2222-4222-8222-222222222561', familleSlug: 'presse-et-medias', subSlug: 'relations-presse-et-couverture-mediatique', mediaId: '11111111-1111-4111-8111-111111111464' },
+  ];
+  let ajoutPos = 150;
+  for (const ajout of GALERIE_AJOUTS) {
+    const ligne = await tx.all<{ nom: string; famille_id: string }>(
+      `SELECT s.nom, f.id AS famille_id
+       FROM sous_service s JOIN famille_service f ON f.id = s.famille_id
+       WHERE f.slug = $1 AND s.slug = $2 AND s.deleted_at IS NULL`,
+      [ajout.familleSlug, ajout.subSlug],
+    );
+    const sub = ligne[0];
+    if (!sub) continue;
+    const album = await tx.one<{ id: string } | undefined>(
+      'SELECT id FROM album_galerie WHERE slug = $1',
+      [`album-${ajout.familleSlug}`],
+    );
+    if (!album) continue;
+    await tx.run(
+      `INSERT INTO item_galerie (id, album_id, famille_id, media_id, titre, legende, position, publie, deleted_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 1, NULL, $8, $8)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        ajout.id,
+        album.id,
+        sub.famille_id,
+        ajout.mediaId,
+        sub.nom,
+        `Exemple de production CONCAM — ${sub.nom}`,
+        ajoutPos++,
+        now,
+      ],
+    );
+  }
+
+  // 4huities. Listes héros des autres pages : les anciens jeux de démonstration
+  // (recadrages du bandeau et flyer) laissent place aux vraies photos nettes.
+  // Idempotent : une liste modifiée côté admin n'est jamais écrasée.
+  const HERO_REMAPPAGES: Record<string, { ancien: string[]; nouveau: string[] }> = {
+    services: {
+      ancien: [
+        '11111111-1111-4111-8111-111111111102',
+        '11111111-1111-4111-8111-111111111103',
+        '11111111-1111-4111-8111-111111111104',
+        '11111111-1111-4111-8111-111111111105',
+        '11111111-1111-4111-8111-111111111101',
+        '11111111-1111-4111-8111-111111111106',
+      ],
+      nouveau: [
+        '11111111-1111-4111-8111-111111111418',
+        '11111111-1111-4111-8111-111111111420',
+        '11111111-1111-4111-8111-111111111436',
+        '11111111-1111-4111-8111-111111111446',
+        '11111111-1111-4111-8111-111111111103',
+        '11111111-1111-4111-8111-111111111107',
+      ],
+    },
+    'a-propos': {
+      ancien: [
+        '11111111-1111-4111-8111-111111111101',
+        '11111111-1111-4111-8111-111111111106',
+        '11111111-1111-4111-8111-111111111104',
+      ],
+      nouveau: [
+        '11111111-1111-4111-8111-111111111416',
+        '11111111-1111-4111-8111-111111111445',
+        '11111111-1111-4111-8111-111111111418',
+      ],
+    },
+    galerie: {
+      ancien: [
+        '11111111-1111-4111-8111-111111111104',
+        '11111111-1111-4111-8111-111111111103',
+        '11111111-1111-4111-8111-111111111105',
+        '11111111-1111-4111-8111-111111111102',
+      ],
+      nouveau: [
+        '11111111-1111-4111-8111-111111111446',
+        '11111111-1111-4111-8111-111111111103',
+        '11111111-1111-4111-8111-111111111430',
+        '11111111-1111-4111-8111-111111111107',
+      ],
+    },
+    contact: {
+      ancien: [
+        '11111111-1111-4111-8111-111111111105',
+        '11111111-1111-4111-8111-111111111101',
+        '11111111-1111-4111-8111-111111111102',
+      ],
+      nouveau: [
+        '11111111-1111-4111-8111-111111111418',
+        '11111111-1111-4111-8111-111111111107',
+        '11111111-1111-4111-8111-111111111109',
+      ],
+    },
+  };
+  const vitrineHeroRow = await tx.all<{ valeur_json: string }>(
+    'SELECT valeur_json FROM parametre_site WHERE cle = $1',
+    ['vitrine_experience'],
+  );
+  if (vitrineHeroRow[0]) {
+    const cfgHero = JSON.parse(vitrineHeroRow[0].valeur_json) as {
+      hero_carousels?: Record<string, { media_ids?: string[] }>;
+    };
+    const heroCarousels = cfgHero.hero_carousels;
+    let heroModifie = false;
+    if (heroCarousels) {
+      for (const [cle, remap] of Object.entries(HERO_REMAPPAGES)) {
+        const actuelle = heroCarousels[cle]?.media_ids;
+        if (actuelle && JSON.stringify(actuelle) === JSON.stringify(remap.ancien)) {
+          heroCarousels[cle].media_ids = remap.nouveau;
+          heroModifie = true;
+        }
+      }
+    }
+    if (heroModifie) {
+      await tx.run('UPDATE parametre_site SET valeur_json = $1, updated_at = $2 WHERE cle = $3', [
+        JSON.stringify(cfgHero),
+        now,
+        'vitrine_experience',
       ]);
     }
   }

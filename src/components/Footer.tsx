@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Phone, Mail, MapPin, Clock, ExternalLink, MessageCircle } from 'lucide-react';
 import { ConcamLogo, MotifsCornerBas } from './ConcamMotifs';
+import { SocialLinks } from './SocialLinks';
 import type { ContactParameters, FamilleService } from '../types';
 
 export function Footer({
@@ -153,6 +154,10 @@ export function Footer({
           <p className="text-sm text-white/75 mb-5 leading-relaxed">
             Échangez en direct avec nos conseillers commerciaux à Kaloum pour vos projets d’impression, de marquage ou de presse.
           </p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/50 mb-3">
+            Suivez-nous
+          </p>
+          <SocialLinks contact={contact} variant="clair" taille="lg" className="mb-5" />
           <div className="space-y-3">
             <a
               href={`https://wa.me/${whatsappClean}`}

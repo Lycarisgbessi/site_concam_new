@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ChevronDown, Menu, X, ArrowRight } from 'lucide-react';
-import { ConcamLogo, ResilientImage } from './ConcamMotifs';
+import { ResilientImage } from './ConcamMotifs';
 import type { FamilleService } from '../types';
 
 export function Header({ families }: { families: FamilleService[] }) {
@@ -75,33 +75,33 @@ export function Header({ families }: { families: FamilleService[] }) {
   return (
     <>
       <header
-        className={`sticky top-0 z-40 w-full transition-shadow duration-200 border-b ${
-          scrolled
-            ? 'bg-white/95 backdrop-blur-md border-black/10 shadow-sm'
-            : 'bg-white border-black/8'
+        className={`sticky top-0 z-40 w-full transition-shadow duration-200 bg-[#B01E23] border-b border-black/15 ${
+          scrolled ? 'shadow-md' : ''
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1: Brand mark */}
+          {/* Zone 1 : marque CONCAM — blanc sur fond rouge, sans l'ampoule */}
           <Link
             to="/"
             aria-label="Accueil Agence CONCAM"
-            className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B01E23] rounded-sm"
+            className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white rounded-sm"
           >
-            <ConcamLogo />
+            <span className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white select-none">
+              CONCAM
+            </span>
           </Link>
 
-          {/* Zone 2: 4 main navigation entries */}
+          {/* Zone 2 : 4 entrées de navigation principales */}
           <nav
             aria-label="Navigation principale"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-[#1A1A1A]"
+            className="hidden md:flex items-center gap-7 text-sm font-medium text-white"
           >
             <Link
               to="/a-propos"
               className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
                 isActive('/a-propos')
-                  ? 'border-[#B01E23] text-[#B01E23] font-semibold'
-                  : 'border-transparent hover:text-[#B01E23]'
+                  ? 'border-white text-white font-semibold'
+                  : 'border-transparent hover:text-white/80'
               }`}
             >
               À propos
@@ -119,8 +119,8 @@ export function Header({ families }: { families: FamilleService[] }) {
                 onClick={handleTriggerClick}
                 className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
                   isActive('/services')
-                    ? 'border-[#B01E23] text-[#B01E23] font-semibold'
-                    : 'border-transparent hover:text-[#B01E23]'
+                    ? 'border-white text-white font-semibold'
+                    : 'border-transparent hover:text-white/80'
                 }`}
               >
                 <span>Services</span>
@@ -137,8 +137,8 @@ export function Header({ families }: { families: FamilleService[] }) {
               to="/galerie"
               className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
                 isActive('/galerie')
-                  ? 'border-[#B01E23] text-[#B01E23] font-semibold'
-                  : 'border-transparent hover:text-[#B01E23]'
+                  ? 'border-white text-white font-semibold'
+                  : 'border-transparent hover:text-white/80'
               }`}
             >
               Galerie
@@ -148,19 +148,19 @@ export function Header({ families }: { families: FamilleService[] }) {
               to="/contact"
               className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
                 isActive('/contact')
-                  ? 'border-[#B01E23] text-[#B01E23] font-semibold'
-                  : 'border-transparent hover:text-[#B01E23]'
+                  ? 'border-white text-white font-semibold'
+                  : 'border-transparent hover:text-white/80'
               }`}
             >
               Contact
             </Link>
           </nav>
 
-          {/* Zone 3: Primary CTA + Mobile trigger */}
+          {/* Zone 3 : CTA principal + déclencheur mobile */}
           <div className="flex items-center gap-3 shrink-0">
             <Link
               to="/contact?intent=devis"
-              className="hidden md:inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-white bg-[#B01E23] hover:bg-[#7A1A1E] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B01E23]"
+              className="hidden md:inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-[#B01E23] bg-white hover:bg-[#F4F3F3] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               Demander un devis
             </Link>
@@ -169,7 +169,7 @@ export function Header({ families }: { families: FamilleService[] }) {
               onClick={() => setMobileOpen(true)}
               aria-label="Ouvrir le menu"
               aria-expanded={mobileOpen}
-              className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-md text-[#1A1A1A] hover:bg-[#F4F3F3] transition-colors cursor-pointer"
+              className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-md text-white hover:bg-white/15 transition-colors cursor-pointer"
             >
               <Menu className="w-6 h-6" strokeWidth={1.5} />
             </button>
@@ -254,15 +254,17 @@ export function Header({ families }: { families: FamilleService[] }) {
           aria-label="Menu mobile"
           className="fixed inset-0 z-50 bg-white flex flex-col overflow-y-auto md:hidden"
         >
-          <div className="h-16 px-4 flex items-center justify-between border-b border-black/10 shrink-0">
+          <div className="h-16 px-4 flex items-center justify-between bg-[#B01E23] border-b border-black/15 shrink-0">
             <Link to="/" onClick={() => setMobileOpen(false)}>
-              <ConcamLogo />
+              <span className="font-display text-xl font-extrabold tracking-tight text-white select-none">
+                CONCAM
+              </span>
             </Link>
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
               aria-label="Fermer le menu"
-              className="w-11 h-11 inline-flex items-center justify-center rounded-md text-[#1A1A1A] hover:bg-[#F4F3F3] cursor-pointer"
+              className="w-11 h-11 inline-flex items-center justify-center rounded-md text-white hover:bg-white/15 cursor-pointer"
             >
               <X className="w-6 h-6" strokeWidth={1.5} />
             </button>

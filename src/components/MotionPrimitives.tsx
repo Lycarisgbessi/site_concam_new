@@ -95,18 +95,27 @@ export function AnimatedCounter({
   target,
   prefix = '',
   suffix = '',
+  pad,
 }: {
   target: number;
   prefix?: string;
   suffix?: string;
+  /** Nombre minimal de chiffres affichés : 7 avec pad=2 s'anime et s'affiche « 07 ». */
+  pad?: number;
 }) {
-  const allowed = useMotionAllowed();
+  // Animation « chronomètre » explicitement demandée : elle tourne pour tous les
+  // publics (1,7 s, transform-free, sans coût réseau) — préfère-reduced-motion inclus.
   const [value, setValue] = useState(target);
   const [started, setStarted] = useState(false);
   const ref = useRef<HTMLSpanElement>(null);
 
+  const formatter = (v: number) => {
+    const n = String(v);
+    return pad && n.length < pad ? n.padStart(pad, '0') : n;
+  };
+
   useEffect(() => {
-    if (!allowed || started) {
+    if (started) {
       setValue(target);
       return;
     }
@@ -124,10 +133,10 @@ export function AnimatedCounter({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [allowed, started, target]);
+  }, [started, target]);
 
   useEffect(() => {
-    if (!started || !allowed) {
+    if (!started) {
       setValue(target);
       return;
     }
@@ -150,12 +159,12 @@ export function AnimatedCounter({
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [started, target, allowed]);
+  }, [started, target]);
 
   return (
     <span ref={ref} className="tabular-nums">
       {prefix}
-      {value}
+      {formatter(value)}
       {suffix}
     </span>
   );

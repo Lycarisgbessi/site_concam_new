@@ -4,33 +4,40 @@ import { ArrowRight, Award, Sparkles, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { AmpouleWatermark, ResilientImage, TriangleSwarm } from '../components/ConcamMotifs';
 import { RevealOnScroll } from '../components/MotionPrimitives';
+import { MagazineCoversCarousel } from '../components/MagazineCoversCarousel';
+import { SocialLinks } from '../components/SocialLinks';
 import { HeroCarouselBackground, resolveSlidesFromIds, type HeroSlide } from '../components/HeroCarouselBackground';
-import type { MediaAsset, PageRecord, VitrineExperienceConfig } from '../types';
+import type { ContactParameters, MediaAsset, PageRecord, VitrineExperienceConfig } from '../types';
 
 const ABOUT_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'about-1',
-    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
-    alt: 'Studio et atelier de création graphique de l’Agence CONCAM à Conakry',
+    url: '/src/assets/photos/service-lettrage-mural-3d.jpg',
+    alt: 'Studio et identité architecturale 3D réalisés par l’Agence CONCAM à Conakry',
+    type: 'image',
   },
   {
     id: 'about-2',
-    url: '/src/assets/photos/concam-logo-rouge.jpg',
-    alt: 'Magazine Réussite édité par l’Agence CONCAM depuis 2016',
+    url: '/src/assets/photos/service-habillage-de-bureaux-et-open-space.jpg',
+    alt: 'Habillage de bureaux et open-space conçu par l’Agence CONCAM',
+    type: 'image',
   },
   {
     id: 'about-3',
-    url: '/src/assets/photos/concam-bandeau-motifs.jpg',
-    alt: 'Dispositifs événementiels et stands réalisés par CONCAM',
+    url: '/src/assets/photos/service-photocall-et-murs-images.jpg',
+    alt: 'Dispositifs événementiels et photocalls réalisés par CONCAM',
+    type: 'image',
   },
 ];
 
 export function AboutPage({
   vitrine,
   vitrineMediaMap,
+  contact,
 }: {
   vitrine?: VitrineExperienceConfig | null;
   vitrineMediaMap?: Record<string, MediaAsset>;
+  contact?: ContactParameters | null;
 }) {
   const [page, setPage] = useState<PageRecord | null>(null);
 
@@ -55,21 +62,21 @@ export function AboutPage({
       titre: 'Création de l’Agence CONCAM à Kaloum',
       texte:
         'Fondation de CONCAM SARL (« Communication et Press ») à Manquepas, avec l’ambition d’offrir aux entreprises guinéennes un interlocuteur unique couvrant conseil, design et production.',
-      image_id: '11111111-1111-4111-8111-111111111101',
+      image_id: '11111111-1111-4111-8111-111111111416',
     },
     {
       annee: 'Octobre 2016',
       titre: 'Lancement du magazine « Réussite »',
       texte:
         'Création du magazine Réussite en tant que journal de l’entreprenariat, affirmant la vocation éditoriale de l’agence pour promouvoir les talents et bâtisseurs économiques guinéens.',
-      image_id: '11111111-1111-4111-8111-111111111106',
+      image_id: '11111111-1111-4111-8111-111111111501',
     },
     {
       annee: 'Mars 2025',
       titre: 'Présence remarquée au programme Ellever d’Ecobank',
       texte:
         'Participation distinguée au programme Ellever d’Ecobank dédié au leadership féminin et à la croissance des entreprises dirigées par des femmes en Guinée.',
-      image_id: '11111111-1111-4111-8111-111111111104',
+      image_id: '11111111-1111-4111-8111-111111111445',
     },
   ];
 
@@ -184,7 +191,7 @@ export function AboutPage({
                 >
                   <div className="aspect-square bg-white overflow-hidden">
                     <ResilientImage
-                      src={imgUrl ?? '/src/assets/photos/concam-bandeau-ampoule.jpg'}
+                      src={imgUrl ?? '/src/assets/photos/service-lettrage-mural-3d.jpg'}
                       alt={etape.titre}
                       className="w-full h-full object-cover"
                     />
@@ -280,7 +287,7 @@ export function AboutPage({
                 <p className="mt-5 text-lg font-display font-semibold text-white/95">
                   {vocation.citation}
                 </p>
-                <div className="mt-8 flex flex-wrap gap-3">
+                <div className="mt-8 flex flex-wrap items-center gap-3">
                   <Link
                     to="/services/presse-et-medias"
                     className="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold bg-[#B01E23] hover:bg-[#7A1A1E] text-white rounded-md transition-colors"
@@ -295,16 +302,17 @@ export function AboutPage({
                     Contacter la rédaction
                   </Link>
                 </div>
+                <div className="mt-7">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/50 mb-3">
+                    Le magazine et l’agence sur les réseaux
+                  </p>
+                  <SocialLinks contact={contact ?? null} variant="clair" />
+                </div>
               </div>
             </div>
             <div className="lg:col-span-5 bg-[#F4F3F3] p-8 flex items-center justify-center">
-              <div className="w-full max-w-xs aspect-[3/4] rounded-xl overflow-hidden shadow-2xl border border-black/10">
-                <ResilientImage
-                  src="/src/assets/photos/concam-logo-rouge.jpg"
-                  alt="Magazine Réussite — Édition CONCAM"
-                  className="w-full h-full object-cover"
-                />
-              </div>
+              {/* Couvertures du magazine en rotation — animation éditoriale demandée */}
+              <MagazineCoversCarousel className="w-full" />
             </div>
           </div>
         </div>

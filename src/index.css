@@ -63,6 +63,36 @@
   animation-play-state: paused;
 }
 
+/* Défilement horizontal continu des cartes de services : le contenu est dupliqué
+   en deux moitiés identiques ; la translation de -50 % boucle sans à-coup.
+   Durée pilotée par la variable --marquee-duree, pause au survol. */
+@keyframes concam-marquee-x {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-services-marquee {
+  animation: concam-marquee-x var(--marquee-duree, 46s) linear infinite;
+  will-change: transform;
+}
+
+.animate-services-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Défilement des services explicitement demandé : il reste actif même sous
+   prefers-reduced-motion (translation GPU pure, pause au survol). */
+@media (prefers-reduced-motion: reduce) {
+  .animate-services-marquee {
+    animation-duration: var(--marquee-duree, 46s) !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
 /* ============================================================
    Direction artistique — entrées, carrousels, lueurs
    Tout est animé en transform/opacity : le GPU compose, jamais

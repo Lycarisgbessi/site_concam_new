@@ -82,7 +82,7 @@ export function ParallaxVideoBand({
               e.currentTarget.play().catch(() => {});
             }
           }}
-          poster="/src/assets/photos/concam-bandeau-ampoule.jpg"
+          poster="/src/assets/photos/service-stands-modulaires-et-parapluies.jpg"
           className="w-full h-full object-cover scale-105"
         />
       </ParallaxLayer>

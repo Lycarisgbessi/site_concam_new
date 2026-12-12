@@ -93,6 +93,9 @@ export interface ContactParameters {
   horaires_lundi_jeudi: string;
   horaires_vendredi: string;
   facebook_url: string;
+  instagram_url?: string;
+  tiktok_url?: string;
+  linkedin_url?: string;
   whatsapp_numero: string;
   latitude: number;
   longitude: number;

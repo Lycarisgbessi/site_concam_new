@@ -11,23 +11,27 @@ const PAGE_SIZE = 9;
 const GALLERY_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'gal-1',
-    url: '/src/assets/photos/concam-bandeau-motifs.jpg',
-    alt: 'Stands modulaires et réalisations événementielles Agence CONCAM',
+    url: '/src/assets/photos/service-roll-up-kakemono-enrouleur.jpg',
+    alt: 'Roll-ups et affichages grand format réalisés par CONCAM',
+    type: 'image',
   },
   {
     id: 'gal-2',
     url: '/src/assets/photos/concam-textile-sacs-sweats.jpg',
     alt: 'Objets publicitaires et marquage textile sur mesure CONCAM',
+    type: 'image',
   },
   {
     id: 'gal-3',
-    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
-    alt: 'Enseignes lumineuses 3D et signalétique d’entreprise à Conakry',
+    url: '/src/assets/photos/service-stands-modulaires-et-parapluies.jpg',
+    alt: 'Stands modulaires et réalisations événementielles Agence CONCAM',
+    type: 'image',
   },
   {
     id: 'gal-4',
-    url: '/src/assets/photos/concam-creation-design-flyer.jpg',
-    alt: 'Papeterie corporative et impression offset haute fidélité',
+    url: '/src/assets/photos/service-affiches-grand-format.jpg',
+    alt: 'Affiches et impressions grand format haute fidélité CONCAM',
+    type: 'image',
   },
 ];
 

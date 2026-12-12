@@ -147,7 +147,7 @@ export default function App() {
                 />
                 <Route
                   path="/a-propos"
-                  element={<AboutPage vitrine={vitrine} vitrineMediaMap={vitrineMediaMap} />}
+                  element={<AboutPage vitrine={vitrine} vitrineMediaMap={vitrineMediaMap} contact={contact} />}
                 />
                 <Route
                   path="/services"

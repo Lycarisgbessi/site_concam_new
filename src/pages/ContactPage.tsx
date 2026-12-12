@@ -14,6 +14,7 @@ import {
 import { apiFetch } from '../lib/api';
 import { contactFormSchema } from '../shared/schemas';
 import { validateUploadFile } from '../shared/utils';
+import { SocialLinks } from '../components/SocialLinks';
 import { HeroCarouselBackground, resolveSlidesFromIds, type HeroSlide } from '../components/HeroCarouselBackground';
 import type {
   ContactParameters,
@@ -25,18 +26,21 @@ import type {
 const CONTACT_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'cnt-1',
-    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
+    url: '/src/assets/photos/service-habillage-de-bureaux-et-open-space.jpg',
     alt: 'Siège et atelier de l’Agence CONCAM à Kaloum, Conakry',
+    type: 'image',
   },
   {
     id: 'cnt-2',
-    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
+    url: '/src/assets/photos/concam-stylos.jpg',
     alt: 'Équipe de conseil et studio graphique CONCAM à Manquepas',
+    type: 'image',
   },
   {
     id: 'cnt-3',
-    url: '/src/assets/photos/concam-creation-design-flyer.jpg',
-    alt: 'Échantillons d’impression et devis personnalisés Agence CONCAM',
+    url: '/src/assets/photos/service-comptoirs-accueil-personnalises.jpg',
+    alt: 'Échantillons d’impression et comptoirs d’accueil personnalisés Agence CONCAM',
+    type: 'image',
   },
 ];
 
@@ -450,25 +454,33 @@ export function ContactPage({
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-black/10 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <a
-                  href={`https://wa.me/${whatsappClean}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold text-white bg-[#1A1A1A] hover:bg-[#B01E23] rounded-md transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4" strokeWidth={1.5} />
-                  <span>WhatsApp direct</span>
-                </a>
-                <a
-                  href={contact?.facebook_url ?? 'https://www.facebook.com/Agenceconcam'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold text-[#1A1A1A] bg-[#F4F3F3] hover:bg-black/10 rounded-md transition-colors"
-                >
-                  <span>Page Facebook</span>
-                  <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </a>
+              <div className="pt-4 border-t border-black/10 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <a
+                    href={`https://wa.me/${whatsappClean}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold text-white bg-[#1A1A1A] hover:bg-[#B01E23] rounded-md transition-colors"
+                  >
+                    <MessageCircle className="w-4 h-4" strokeWidth={1.5} />
+                    <span>WhatsApp direct</span>
+                  </a>
+                  <a
+                    href={contact?.facebook_url ?? 'https://www.facebook.com/Agenceconcam'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-4 py-3 text-xs font-bold text-[#1A1A1A] bg-[#F4F3F3] hover:bg-black/10 rounded-md transition-colors"
+                  >
+                    <span>Page Facebook</span>
+                    <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </a>
+                </div>
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#1A1A1A]/55 mb-2.5">
+                    Suivez-nous sur les réseaux
+                  </p>
+                  <SocialLinks contact={contact} taille="lg" />
+                </div>
               </div>
             </div>
 

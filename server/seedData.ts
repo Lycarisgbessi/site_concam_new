@@ -32,15 +32,18 @@ export interface SeedSubService {
 
 export const SEED_MEDIA: SeedMedia[] = [
   {
+    // Ancien recadrage tronqué du bandeau (texte « communication » coupé) : l'entrée
+    // conserve son identifiant pour les références existantes mais sert désormais
+    // une vraie photo nette — l'image d'origine n'a plus lieu d'être sur le site.
     id: '11111111-1111-4111-8111-111111111101',
     type: 'image',
-    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
-    storage_key: 'seed/concam-bandeau-ampoule.jpg',
-    nom_fichier: 'bandeau-concam-ampoule.jpg',
-    texte_alternatif: 'Ampoule en éclats multicolores et signature CONCAM — pour une communication bien orchestrée',
-    largeur: 586,
-    hauteur: 355,
-    poids: 61365,
+    url: '/src/assets/photos/service-habillage-de-bureaux-et-open-space.jpg',
+    storage_key: 'seed/service-habillage-de-bureaux-et-open-space.jpg',
+    nom_fichier: 'habillage-bureaux-open-space-concam.jpg',
+    texte_alternatif: 'Habillage de bureaux et open-space personnalisé réalisé par l’Agence CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 164930,
   },
   {
     id: '11111111-1111-4111-8111-111111111102',
@@ -109,26 +112,88 @@ export const SEED_MEDIA: SeedMedia[] = [
     poids: 61365,
   },
   {
+    // Ancien recadrage « motifs » du bandeau (fragment de texte + faible résolution,
+    // flou une fois étiré en plein écran) : l'entrée sert désormais une illustration
+    // nette grand format ; les motifs officiels vivent dans src/assets/brand/*.png.
     id: '11111111-1111-4111-8111-111111111104',
     type: 'image',
-    url: '/src/assets/photos/concam-bandeau-motifs.jpg',
-    storage_key: 'seed/concam-bandeau-motifs.jpg',
-    nom_fichier: 'motifs-geometriques-concam.jpg',
-    texte_alternatif: 'Motifs géométriques officiels CONCAM : mosaïque orange, bleue, rouge et crème sur fond marine',
-    largeur: 374,
-    hauteur: 355,
-    poids: 61365,
+    url: '/src/assets/photos/service-affiches-grand-format.jpg',
+    storage_key: 'seed/service-affiches-grand-format.jpg',
+    nom_fichier: 'affiches-grand-format-concam.jpg',
+    texte_alternatif: 'Affiches et impressions grand format haute définition réalisées par CONCAM',
+    largeur: 1400,
+    hauteur: 1050,
+    poids: 182873,
   },
   {
+    // Ancien second recadrage du bandeau : conservé pour compatibilité des
+    // références, mais pointé vers une vraie photo d'enseignes nette.
     id: '11111111-1111-4111-8111-111111111105',
     type: 'image',
-    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
-    storage_key: 'seed/concam-bandeau-ampoule.jpg',
-    nom_fichier: 'bandeau-concam-ampoule.jpg',
-    texte_alternatif: 'Logo ampoule en éclats CONCAM sur fond marine, signature de la marque',
-    largeur: 586,
-    hauteur: 355,
-    poids: 61365,
+    url: '/src/assets/photos/service-enseignes-lumineuses-led.jpg',
+    storage_key: 'seed/service-enseignes-lumineuses-led.jpg',
+    nom_fichier: 'enseignes-lumineuses-led-concam.jpg',
+    texte_alternatif: 'Enseignes lumineuses LED et lettres boîtiers fabriquées par CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 120927,
+  },
+  // Couvertures réelles du magazine « Réussite » (extraites des PDF d'édition de
+  // l'agence) : utilisées par le carrousel rotatif et la frise historique.
+  {
+    id: '11111111-1111-4111-8111-111111111501',
+    type: 'image',
+    url: '/src/assets/photos/reussite-couverture-n2.jpg',
+    storage_key: 'seed/reussite-couverture-n2.jpg',
+    nom_fichier: 'reussite-couverture-n1-octobre-2016.jpg',
+    texte_alternatif: 'Couverture du Magazine Réussite N° 001, octobre 2016 — « Ces jeunes millionnaires africains »',
+    largeur: 720,
+    hauteur: 1005,
+    poids: 142360,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111502',
+    type: 'image',
+    url: '/src/assets/photos/reussite-couverture-n4.jpg',
+    storage_key: 'seed/reussite-couverture-n4.jpg',
+    nom_fichier: 'reussite-couverture-n4.jpg',
+    texte_alternatif: 'Couverture du Magazine Réussite N° 004 — « Une femme noire émancipée »',
+    largeur: 720,
+    hauteur: 1018,
+    poids: 119788,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111503',
+    type: 'image',
+    url: '/src/assets/photos/reussite-couverture-n5.jpg',
+    storage_key: 'seed/reussite-couverture-n5.jpg',
+    nom_fichier: 'reussite-couverture-n5-2018.jpg',
+    texte_alternatif: 'Couverture du Magazine Réussite N° 005, 2018 — « Trois leaders africains »',
+    largeur: 720,
+    hauteur: 1018,
+    poids: 135404,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111504',
+    type: 'image',
+    url: '/src/assets/photos/reussite-couverture-n8.jpg',
+    storage_key: 'seed/reussite-couverture-n8.jpg',
+    nom_fichier: 'reussite-couverture-n8-mars-2020.jpg',
+    texte_alternatif: 'Couverture du Magazine Réussite N° 008, mars 2020 — « La jeunesse africaine à la conquête du pouvoir »',
+    largeur: 720,
+    hauteur: 1005,
+    poids: 117867,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111505',
+    type: 'image',
+    url: '/src/assets/photos/reussite-couverture-n10.jpg',
+    storage_key: 'seed/reussite-couverture-n10.jpg',
+    nom_fichier: 'reussite-couverture-n10-avril-2021.jpg',
+    texte_alternatif: 'Couverture du Magazine Réussite N° 010, avril 2021 — « Des visionnaires pour de nouveaux défis »',
+    largeur: 720,
+    hauteur: 1005,
+    poids: 130053,
   },
   {
     id: '11111111-1111-4111-8111-111111111106',
@@ -1896,6 +1961,11 @@ export const OFFICIAL_CONTACT_SETTINGS = {
   horaires_lundi_jeudi: '08h00 – 13h00 et 14h00 – 17h00',
   horaires_vendredi: '08h00 – 13h00 et 14h00 – 16h00',
   facebook_url: 'https://www.facebook.com/Agenceconcam',
+  // Comptes supplémentaires à compléter par l'agence (chaîne vide = icône
+  // affichée estompée, sans lien, tant que le profil officiel n'est pas fourni).
+  instagram_url: '',
+  tiktok_url: '',
+  linkedin_url: '',
   whatsapp_numero: '+224622857035',
   latitude: 9.509167,
   longitude: -13.712222,
@@ -1916,9 +1986,9 @@ export const SEED_PAGES = [
       hero_mode: 'image',
       chiffres_cles: [
         { valeur: 2010, prefixe: '', suffixe: '', label: 'Année de création à Kaloum' },
-        { valeur: 7, prefixe: '', suffixe: '', label: 'Familles de services' },
+        { valeur: 7, prefixe: '', suffixe: '', label: 'Familles de services', pad: 2 },
         { valeur: 68, prefixe: '', suffixe: '', label: 'Solutions sur mesure' },
-        { valeur: 2016, prefixe: 'Édition ', suffixe: '', label: 'Lancement du magazine Réussite' },
+        { valeur: 2016, prefixe: '', suffixe: '', label: 'Magazine Réussite' },
       ],
       deux_poles: {
         titre: 'Deux pôles d’expertise complémentaires',
@@ -1926,7 +1996,7 @@ export const SEED_PAGES = [
         creation_titre: 'Création et Design',
         creation_texte:
           'Conseil stratégique, identité visuelle, décoration numérique, signalétique architecturale et édition de presse à travers le magazine Réussite.',
-        creation_image_id: '11111111-1111-4111-8111-111111111102',
+        creation_image_id: '11111111-1111-4111-8111-111111111412',
         marquage_titre: 'Marquage et Impression',
         marquage_texte:
           'Impression numérique et offset haute fidélité, marquage d’objets publicitaires, textiles brodés, présentoirs et dispositifs événementiels clé en main.',
@@ -1969,21 +2039,21 @@ export const SEED_PAGES = [
           titre: 'Création de l’Agence CONCAM à Kaloum',
           texte:
             'Fondation de CONCAM SARL (« Communication et Press ») au cœur de Manquepas, avec l’ambition d’offrir aux entreprises guinéennes un interlocuteur unique couvrant conseil, design et production.',
-          image_id: '11111111-1111-4111-8111-111111111101',
+          image_id: '11111111-1111-4111-8111-111111111416',
         },
         {
           annee: 'Octobre 2016',
           titre: 'Lancement du magazine « Réussite »',
           texte:
             'Création du magazine Réussite en tant que journal de l’entreprenariat, affirmant la vocation éditoriale de l’agence pour promouvoir les talents et bâtisseurs économiques guinéens.',
-          image_id: '11111111-1111-4111-8111-111111111106',
+          image_id: '11111111-1111-4111-8111-111111111501',
         },
         {
           annee: 'Mars 2025',
           titre: 'Présence remarquée au programme Ellever d’Ecobank',
           texte:
             'Participation distinguée au programme Ellever d’Ecobank dédié au leadership féminin et à la croissance des entreprises dirigées par des femmes en Guinée.',
-          image_id: '11111111-1111-4111-8111-111111111104',
+          image_id: '11111111-1111-4111-8111-111111111445',
         },
       ],
       mot_dg: {
@@ -2038,7 +2108,7 @@ export const SEED_PAGES = [
     titre: 'Nos Services — Agence CONCAM',
     hero_titre: 'Sept familles, soixante-huit solutions',
     hero_sous_titre: 'Un catalogue complet de communication, impression, marquage, signalétique, événementiel et édition de presse.',
-    media_id: '11111111-1111-4111-8111-111111111102',
+    media_id: '11111111-1111-4111-8111-111111111420',
     contenu_json: {
       intro: 'Explorez nos sept familles de services ou accédez directement à la fiche détaillée de chaque solution pour demander votre devis.',
     },
@@ -2085,54 +2155,53 @@ export const DEFAULT_VITRINE_EXPERIENCE = {
     accueil: {
       mode: 'balayage' as const,
       interval_ms: 4800,
-      // Vraies photos produits + motifs officiels : aucune diapositive portant le texte CONCAM,
-      // pour ne pas doubler le titre superposé du héros.
+      // Vraies photos produits uniquement : aucune diapositive tronquée ni portant
+      // le texte CONCAM, pour ne pas doubler le titre superposé du héros.
       media_ids: [
         '11111111-1111-4111-8111-111111111103',
         '11111111-1111-4111-8111-111111111107',
         '11111111-1111-4111-8111-111111111108',
         '11111111-1111-4111-8111-111111111109',
-        '11111111-1111-4111-8111-111111111104',
       ],
     },
     services: {
       mode: 'balayage' as const,
       interval_ms: 3600,
       media_ids: [
-        '11111111-1111-4111-8111-111111111102',
+        '11111111-1111-4111-8111-111111111418',
+        '11111111-1111-4111-8111-111111111420',
+        '11111111-1111-4111-8111-111111111436',
+        '11111111-1111-4111-8111-111111111446',
         '11111111-1111-4111-8111-111111111103',
-        '11111111-1111-4111-8111-111111111104',
-        '11111111-1111-4111-8111-111111111105',
-        '11111111-1111-4111-8111-111111111101',
-        '11111111-1111-4111-8111-111111111106',
+        '11111111-1111-4111-8111-111111111107',
       ],
     },
     'a-propos': {
       mode: 'balayage' as const,
       interval_ms: 4400,
       media_ids: [
-        '11111111-1111-4111-8111-111111111101',
-        '11111111-1111-4111-8111-111111111106',
-        '11111111-1111-4111-8111-111111111104',
+        '11111111-1111-4111-8111-111111111416',
+        '11111111-1111-4111-8111-111111111445',
+        '11111111-1111-4111-8111-111111111418',
       ],
     },
     galerie: {
       mode: 'balayage' as const,
       interval_ms: 4000,
       media_ids: [
-        '11111111-1111-4111-8111-111111111104',
+        '11111111-1111-4111-8111-111111111446',
         '11111111-1111-4111-8111-111111111103',
-        '11111111-1111-4111-8111-111111111105',
-        '11111111-1111-4111-8111-111111111102',
+        '11111111-1111-4111-8111-111111111430',
+        '11111111-1111-4111-8111-111111111107',
       ],
     },
     contact: {
       mode: 'balayage' as const,
       interval_ms: 4500,
       media_ids: [
-        '11111111-1111-4111-8111-111111111105',
-        '11111111-1111-4111-8111-111111111101',
-        '11111111-1111-4111-8111-111111111102',
+        '11111111-1111-4111-8111-111111111418',
+        '11111111-1111-4111-8111-111111111107',
+        '11111111-1111-4111-8111-111111111109',
       ],
     },
   },

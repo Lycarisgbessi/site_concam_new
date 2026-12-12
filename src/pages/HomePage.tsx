@@ -9,7 +9,6 @@ import {
   Mail,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
-import { Carousel } from '../components/Carousel';
 import {
   AmpouleWatermark,
   DotGridTexture,
@@ -22,6 +21,8 @@ import {
   RevealOnScroll,
   useMotionAllowed,
 } from '../components/MotionPrimitives';
+import { MagazineCoversCarousel } from '../components/MagazineCoversCarousel';
+import { SocialLinks } from '../components/SocialLinks';
 import {
   HeroCarouselBackground,
   resolveSlidesFromIds,
@@ -43,32 +44,32 @@ import type {
 const HOME_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'home-1',
-    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
-    alt: 'Atelier de création et production de l’Agence CONCAM à Kaloum, Conakry',
+    url: '/src/assets/photos/service-habillage-de-bureaux-et-open-space.jpg',
+    alt: 'Habillage de bureaux et open-space conçu par l’Agence CONCAM à Conakry',
     type: 'image',
   },
   {
     id: 'home-2',
-    url: '/src/assets/photos/concam-bandeau-motifs.jpg',
-    alt: 'Stands modulaires et dispositifs événementiels conçus par CONCAM',
-    type: 'image',
-  },
-  {
-    id: 'home-3',
-    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
-    alt: 'Signalétique 3D, totems et enseignes lumineuses à Conakry',
-    type: 'image',
-  },
-  {
-    id: 'home-4',
     url: '/src/assets/photos/concam-textile-sacs-sweats.jpg',
     alt: 'Objets publicitaires et marquage textile personnalisés CONCAM',
     type: 'image',
   },
   {
+    id: 'home-3',
+    url: '/src/assets/photos/service-stands-modulaires-et-parapluies.jpg',
+    alt: 'Stands modulaires et dispositifs événementiels conçus par CONCAM',
+    type: 'image',
+  },
+  {
+    id: 'home-4',
+    url: '/src/assets/photos/concam-stylos.jpg',
+    alt: 'Stylos personnalisés et papeterie d’entreprise CONCAM',
+    type: 'image',
+  },
+  {
     id: 'home-5',
-    url: '/src/assets/photos/concam-creation-design-flyer.jpg',
-    alt: 'Papeterie d’entreprise et impression numérique haute précision',
+    url: '/src/assets/photos/service-enseignes-lumineuses-led.jpg',
+    alt: 'Signalétique 3D, totems et enseignes lumineuses à Conakry',
     type: 'image',
   },
 ];
@@ -179,11 +180,12 @@ export function HomePage({
     prefixe?: string;
     suffixe?: string;
     label: string;
+    pad?: number;
   }>) ?? [
     { valeur: 2010, prefixe: '', suffixe: '', label: 'Année de création à Kaloum' },
-    { valeur: 7, prefixe: '', suffixe: '', label: 'Familles de services' },
+    { valeur: 7, prefixe: '', suffixe: '', label: 'Familles de services', pad: 2 },
     { valeur: 68, prefixe: '', suffixe: '', label: 'Solutions sur mesure' },
-    { valeur: 2016, prefixe: 'Édition ', suffixe: '', label: 'Lancement du magazine Réussite' },
+    { valeur: 2016, prefixe: '', suffixe: '', label: 'Magazine Réussite' },
   ];
 
   const deuxPoles = (contenu.deux_poles as Record<string, string>) ?? {
@@ -193,7 +195,7 @@ export function HomePage({
     creation_titre: 'Création et Design',
     creation_texte:
       'Conseil stratégique, identité visuelle, décoration numérique, signalétique architecturale et édition de presse à travers le magazine Réussite.',
-    creation_image_id: '11111111-1111-4111-8111-111111111102',
+    creation_image_id: '11111111-1111-4111-8111-111111111412',
     marquage_titre: 'Marquage et Impression',
     marquage_texte:
       'Impression numérique et offset haute fidélité, marquage d’objets publicitaires, textiles brodés, présentoirs et dispositifs événementiels clé en main.',
@@ -261,13 +263,10 @@ export function HomePage({
 
   const creationImg =
     combinedMediaMap[deuxPoles.creation_image_id]?.url ??
-    '/src/assets/photos/concam-creation-design-flyer.jpg';
+    '/src/assets/photos/service-papier-peint-personnalise.jpg';
   const marquageImg =
     combinedMediaMap[deuxPoles.marquage_image_id]?.url ??
     '/src/assets/photos/concam-textile-sacs-sweats.jpg';
-  const magazineImg =
-    combinedMediaMap[magazine.image_id]?.url ??
-    '/src/assets/photos/concam-logo-rouge.jpg';
 
   const activeSlide = galleryItems[carouselIdx];
 
@@ -360,6 +359,7 @@ export function HomePage({
                       target={item.valeur}
                       prefix={item.prefixe ?? ''}
                       suffix={item.suffixe ?? ''}
+                      pad={item.pad}
                     />
                   </span>
                 </div>
@@ -399,84 +399,7 @@ export function HomePage({
             mediaMap={combinedMediaMap}
             sectionLabel="Nos Services"
           >
-            {(compressed) => (
-              <Carousel
-                label="Familles de services CONCAM"
-                autoplayMs={5600}
-                ariaLabelPrev="Famille précédente"
-                ariaLabelNext="Famille suivante"
-                slideClassName={`w-[84%] sm:w-[calc(50%-12px)] ${
-                  compressed ? 'lg:w-[calc(50%-12px)]' : 'lg:w-[calc(33.333%-16px)]'
-                }`}
-              >
-                {families.map((fam, idx) => (
-                  <article
-                    key={fam.id}
-                    className="group relative h-full flex flex-col bg-white rounded-xl border border-black/8 overflow-hidden card-lift"
-                  >
-                    <div
-                      aria-hidden="true"
-                      className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#B01E23] to-[#7A1A1E] origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-20"
-                    />
-                    <Link
-                      to={`/services/${fam.slug}`}
-                      className="block relative aspect-[4/3] overflow-hidden bg-[#F4F3F3]"
-                    >
-                      <DotGridTexture className="absolute inset-0 opacity-50" />
-                      <span
-                        className="absolute top-3 left-3 z-20 inline-flex items-center justify-center min-w-[2.4rem] h-8 px-2 rounded-md text-white text-xs font-bold font-mono-tabular border border-white/25"
-                        style={{ backgroundColor: ['#B01E23', '#1878C0', '#F07800'][idx % 3] }}
-                      >
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <ResilientImage
-                        src={fam.media_couverture?.url}
-                        alt={fam.media_couverture?.texte_alternatif || fam.nom}
-                        className="relative z-10 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.07]"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-0 z-10 bg-gradient-to-t from-[#1A1A1A]/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                      />
-                    </Link>
-                    <div className="p-5 flex-1 flex flex-col justify-between">
-                      <div>
-                        <div className="text-xs text-[#1A1A1A]/60 font-medium mb-1.5">
-                          {fam.pole} · <span className="tabular-nums">{fam.sous_services_count}</span> solutions
-                        </div>
-                        <h3 className="font-display text-lg font-bold text-[#1A1A1A] group-hover:text-[#B01E23] transition-colors">
-                          <Link to={`/services/${fam.slug}`}>{fam.nom}</Link>
-                        </h3>
-                        <p className="mt-2 text-sm text-[#1A1A1A]/75 line-clamp-2">{fam.resume}</p>
-                        <ul className="mt-3 pt-3 border-t border-black/8 space-y-1">
-                          {(fam.exemples ?? []).slice(0, 3).map((ex) => (
-                            <li key={ex.id}>
-                              <Link
-                                to={`/services/${fam.slug}/${ex.slug}`}
-                                className="text-xs text-[#1A1A1A]/80 hover:text-[#B01E23] flex items-center gap-1.5"
-                              >
-                                <span
-                                  className="w-1 h-1 rounded-full bg-[#B01E23] shrink-0"
-                                  aria-hidden="true"
-                                />
-                                <span className="truncate">{ex.nom}</span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      <Link
-                        to={`/services/${fam.slug}`}
-                        className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#B01E23] hover:text-[#7A1A1E]"
-                      >
-                        <span>Découvrir la famille</span>
-                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={1.5} />
-                      </Link>
-                    </div>
-                  </article>
-                ))}
-              </Carousel>
-            )}
+            {() => <ServicesMarquee families={families} />}
           </PortraitVideoFlankDock>
         </div>
       </section>
@@ -773,13 +696,8 @@ export function HomePage({
               </div>
             </div>
             <div className="lg:col-span-5 bg-[#F4F3F3] min-h-[340px] flex items-center justify-center p-6 sm:p-10">
-              <div className="w-full max-w-xs aspect-[3/4] rounded-xl overflow-hidden shadow-xl border border-black/10 bg-white">
-                <ResilientImage
-                  src={magazineImg}
-                  alt="Couverture du Magazine Réussite édité par l'Agence CONCAM"
-                  className="w-full h-full object-cover"
-                />
-              </div>
+              {/* Couvertures réelles du magazine, en rotation — clic vers reussitemagazine.info */}
+              <MagazineCoversCarousel className="w-full" />
             </div>
           </div>
         </div>
@@ -833,6 +751,12 @@ export function HomePage({
                     <span>{(contact?.courriels ?? ['agenceconcam@gmail.com']).join(' · ')}</span>
                   </p>
                 </div>
+                <div className="mt-7">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/60 mb-3">
+                    Suivez-nous
+                  </p>
+                  <SocialLinks contact={contact} variant="clair" />
+                </div>
               </div>
               <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-3">
                 <Link
@@ -853,6 +777,132 @@ export function HomePage({
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+/**
+ * Carte horizontale d'une famille de services : visuel à gauche, contenu à droite.
+ * Conçue pour la bande défilante continue (hauteur fixe, troncatures maîtrisées).
+ */
+function CarteServiceHorizontale({
+  fam,
+  idx,
+}: {
+  fam: FamilleService;
+  idx: number;
+}) {
+  const couleur = ['#B01E23', '#1878C0', '#F07800'][idx % 3];
+  return (
+    <article className="group relative flex h-[244px] w-[560px] max-w-[86vw] shrink-0 overflow-hidden rounded-xl border border-black/8 bg-white card-lift">
+      <div
+        aria-hidden="true"
+        className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#B01E23] to-[#7A1A1E] origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500 ease-out z-20"
+      />
+      {/* Visuel plein hauteur */}
+      <Link
+        to={`/services/${fam.slug}`}
+        className="relative w-[190px] sm:w-[215px] shrink-0 overflow-hidden bg-[#F4F3F3]"
+      >
+        <DotGridTexture className="absolute inset-0 opacity-40 z-0" />
+        <ResilientImage
+          src={fam.media_couverture?.url}
+          alt={fam.media_couverture?.texte_alternatif || fam.nom}
+          className="absolute inset-0 z-10 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 z-10 bg-gradient-to-r from-transparent via-transparent to-black/25"
+        />
+      </Link>
+
+      {/* Contenu */}
+      <div className="relative flex flex-1 min-w-0 flex-col justify-between p-5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="inline-flex items-center justify-center min-w-[2.1rem] h-7 px-1.5 rounded-md text-white text-[11px] font-bold font-mono-tabular border border-white/25"
+              style={{ backgroundColor: couleur }}
+            >
+              {String(idx + 1).padStart(2, '0')}
+            </span>
+            <span className="text-[11px] text-[#1A1A1A]/60 font-medium truncate">
+              {fam.pole} · <span className="tabular-nums">{fam.sous_services_count}</span> solutions
+            </span>
+          </div>
+          <h3 className="mt-2.5 font-display text-lg font-bold text-[#1A1A1A] group-hover:text-[#B01E23] transition-colors truncate">
+            <Link to={`/services/${fam.slug}`}>{fam.nom}</Link>
+          </h3>
+          <p className="mt-1.5 text-[13px] leading-snug text-[#1A1A1A]/75 line-clamp-2">
+            {fam.resume}
+          </p>
+          <ul className="mt-2.5 space-y-0.5">
+            {(fam.exemples ?? []).slice(0, 2).map((ex) => (
+              <li key={ex.id}>
+                <Link
+                  to={`/services/${fam.slug}/${ex.slug}`}
+                  className="text-[11.5px] text-[#1A1A1A]/75 hover:text-[#B01E23] flex items-center gap-1.5"
+                >
+                  <span className="w-1 h-1 rounded-full bg-[#B01E23] shrink-0" aria-hidden="true" />
+                  <span className="truncate">{ex.nom}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Link
+          to={`/services/${fam.slug}`}
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B01E23] hover:text-[#7A1A1E] w-fit"
+        >
+          <span>Découvrir la famille</span>
+          <ArrowRight
+            className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1"
+            strokeWidth={1.5}
+          />
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * Bande défilante continue des 7 familles : les cartes horizontales avancent
+ * lentement de la droite vers la gauche en boucle parfaite (le contenu est
+ * dupliqué, la translation de -50 % revient exactement au départ). Animation
+ * GPU pure (transform), pause au survol — elle tourne pour tous les publics.
+ */
+function ServicesMarquee({
+  families,
+}: {
+  families: FamilleService[];
+}) {
+  if (families.length === 0) return null;
+
+  return (
+    <div className="relative overflow-hidden">
+      {/* Fondus latéraux : les cartes naissent et s'évanouissent aux bords */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-10 sm:w-16 bg-gradient-to-r from-[#F4F3F3] to-transparent z-10 pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 right-0 w-10 sm:w-16 bg-gradient-to-l from-[#F4F3F3] to-transparent z-10 pointer-events-none"
+      />
+
+      <div className="flex w-max animate-services-marquee py-2">
+        {[0, 1].map((copie) => (
+          <div
+            key={copie}
+            aria-hidden={copie === 1 ? 'true' : undefined}
+            className="flex gap-6 pr-6"
+          >
+            {families.map((fam, idx) => (
+              <CarteServiceHorizontale key={`${copie}-${fam.id}`} fam={fam} idx={idx} />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

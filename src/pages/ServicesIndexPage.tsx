@@ -19,7 +19,7 @@ import type {
 const SERVICES_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'srv-1',
-    url: '/src/assets/photos/concam-creation-design-flyer.jpg',
+    url: '/src/assets/photos/service-cartes-de-visite.jpg',
     alt: 'Papeterie d’entreprise, cartes de visite et édition studio CONCAM',
     type: 'image',
   },
@@ -31,25 +31,25 @@ const SERVICES_FALLBACK_SLIDES: HeroSlide[] = [
   },
   {
     id: 'srv-3',
-    url: '/src/assets/photos/concam-bandeau-motifs.jpg',
+    url: '/src/assets/photos/service-stands-modulaires-et-parapluies.jpg',
     alt: 'Stands modulaires d’exposition et affichage grand format à Conakry',
     type: 'image',
   },
   {
     id: 'srv-4',
-    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
+    url: '/src/assets/photos/service-enseignes-lumineuses-led.jpg',
     alt: 'Signalétique directionnelle, totems et enseignes LED 3D',
     type: 'image',
   },
   {
     id: 'srv-5',
-    url: '/src/assets/photos/concam-bandeau-ampoule.jpg',
+    url: '/src/assets/photos/service-affiches-grand-format.jpg',
     alt: 'Atelier d’impression et finition de l’Agence CONCAM',
     type: 'image',
   },
   {
     id: 'srv-6',
-    url: '/src/assets/photos/concam-logo-rouge.jpg',
+    url: '/src/assets/photos/service-magazine-reussite-insertions-et-publireportages.jpg',
     alt: 'Presse, édition et magazine Réussite CONCAM',
     type: 'image',
   },
