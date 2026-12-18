@@ -134,6 +134,17 @@ export function Header({ families }: { families: FamilleService[] }) {
             </div>
 
             <Link
+              to="/produits"
+              className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
+                isActive('/produits')
+                  ? 'border-white text-white font-semibold'
+                  : 'border-transparent hover:text-white/80'
+              }`}
+            >
+              Produits
+            </Link>
+
+            <Link
               to="/galerie"
               className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
                 isActive('/galerie')
@@ -307,6 +318,13 @@ export function Header({ families }: { families: FamilleService[] }) {
                   ))}
                 </div>
               </div>
+              <Link
+                to="/produits"
+                onClick={() => setMobileOpen(false)}
+                className="font-display text-2xl font-bold text-[#1A1A1A] hover:text-[#B01E23]"
+              >
+                Produits
+              </Link>
               <Link
                 to="/galerie"
                 onClick={() => setMobileOpen(false)}

@@ -214,4 +214,53 @@ export interface ChatbotConfig {
   qas: ChatbotQaItem[];
 }
 
+export interface Produit {
+  id: string;
+  slug: string;
+  nom: string;
+  description: string;
+  famille_slug: string;
+  media: MediaAsset | null;
+  prix_achat_gnf: number | null;
+  prix_location_jour_gnf: number | null;
+  vente_active: boolean;
+  location_active: boolean;
+  position: number;
+  publie?: boolean;
+}
 
+export type CommandeStatut = 'nouvelle' | 'confirmee' | 'livree' | 'annulee';
+
+export interface Commande {
+  id: string;
+  reference: string;
+  type: 'achat' | 'location';
+  produit_id: string | null;
+  produit_nom: string;
+  quantite: number;
+  jours: number | null;
+  prix_unitaire_gnf: number;
+  sous_total_gnf: number;
+  zone_livraison: string;
+  frais_livraison_gnf: number;
+  adresse_livraison: string;
+  nom_client: string;
+  telephone: string;
+  courriel: string;
+  organisation: string;
+  note: string;
+  statut: CommandeStatut;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ZoneLivraison {
+  nom: string;
+  tarif_gnf: number;
+}
+
+export interface BoutiqueConfig {
+  actif: boolean;
+  devise: string;
+  zones_livraison: ZoneLivraison[];
+}

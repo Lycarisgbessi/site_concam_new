@@ -36,7 +36,7 @@ export function LegalPage({ contact }: { contact: ContactParameters | null }) {
             </h2>
             <p>
               {contenu.editeur ??
-                'CONCAM SARL — Communication et Press, dirigée par Mme Camara Kadiatou Conté.'}
+                'CONCAM SARL — Agence de communication 360°, dirigée par Mme Camara Kadiatou Conté.'}
             </p>
             <p className="mt-2">
               <strong>Siège social :</strong>{' '}

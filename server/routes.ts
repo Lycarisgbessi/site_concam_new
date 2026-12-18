@@ -5,7 +5,10 @@ import { db, nowIso } from './db.js';
 import {
   adminBootstrapSchema,
   albumInputSchema,
+  boutiqueConfigSchema,
   chatbotConfigSchema,
+  commandeSchema,
+  commandeStatutSchema,
   contactFormSchema,
   contactSettingsSchema,
   familleInputSchema,
@@ -17,13 +20,14 @@ import {
   pageUpdateSchema,
   passwordForgotSchema,
   passwordResetSchema,
+  produitInputSchema,
   sousServiceInputSchema,
   userCreateSchema,
   userUpdateSchema,
   vitrineExperienceSchema,
 } from '../src/shared/schemas.js';
-import { DEFAULT_CHATBOT_CONFIG, DEFAULT_VITRINE_EXPERIENCE } from './seedData.js';
-import type { ChatbotConfig, VitrineExperienceConfig } from '../src/types.js';
+import { DEFAULT_BOUTIQUE_CONFIG, DEFAULT_CHATBOT_CONFIG, DEFAULT_VITRINE_EXPERIENCE } from './seedData.js';
+import type { BoutiqueConfig, ChatbotConfig, Produit, VitrineExperienceConfig } from '../src/types.js';
 import {
   canDeleteFamily,
   canDeleteMedia,
@@ -35,6 +39,7 @@ import {
 } from '../src/shared/utils.js';
 import {
   clearSessionCookie,
+  commandeRateBucket,
   contactRateBucket,
   dispatchTransactionalEmail,
   hashPasswordArgon2id,
@@ -495,6 +500,143 @@ export function createApiRouter(): Router {
       });
     }),
   );
+
+  // ==========================================
+  // BOUTIQUE : produits en vente / location + commandes (public)
+  // ==========================================
+  function enrichirProduit(r: Record<string, unknown>, mediaMap: MediaMap): Produit {
+    const media = r.media_id ? mediaMap.get(String(r.media_id)) ?? null : null;
+    const mediaAsset = media ? { ...media, type: media.type === 'video' ? ('video' as const) : ('image' as const) } : null;
+    return {
+      id: String(r.id),
+      slug: String(r.slug),
+      nom: String(r.nom),
+      description: String(r.description ?? ''),
+      famille_slug: String(r.famille_slug ?? ''),
+      media: mediaAsset,
+      prix_achat_gnf: r.prix_achat_gnf === null || r.prix_achat_gnf === undefined ? null : Number(r.prix_achat_gnf),
+      prix_location_jour_gnf:
+        r.prix_location_jour_gnf === null || r.prix_location_jour_gnf === undefined
+          ? null
+          : Number(r.prix_location_jour_gnf),
+      vente_active: Number(r.vente_active) === 1,
+      location_active: Number(r.location_active) === 1,
+      position: Number(r.position),
+      publie: Number(r.publie) === 1,
+    };
+  }
+
+  async function loadBoutiqueConfig(): Promise<BoutiqueConfig> {
+    const row = await db.one<{ valeur_json: unknown }>('SELECT valeur_json FROM parametre_site WHERE cle = $1', [
+      'boutique_config',
+    ]);
+    if (row?.valeur_json) {
+      const parsed = boutiqueConfigSchema.safeParse(row.valeur_json);
+      if (parsed.success) return parsed.data;
+    }
+    return DEFAULT_BOUTIQUE_CONFIG as BoutiqueConfig;
+  }
+
+  router.get('/produits', ah(async (_req, res) => {
+    const mediaMap = await getMediaMap();
+    const rows = (await db.all(
+      `SELECT id, slug, nom, description, famille_slug, media_id, prix_achat_gnf, prix_location_jour_gnf,
+              vente_active, location_active, position, publie
+       FROM produit
+       WHERE deleted_at IS NULL AND publie = 1
+       ORDER BY position ASC, nom ASC`,
+    )) as Array<Record<string, unknown>>;
+    const config = await loadBoutiqueConfig();
+    res.setHeader('Cache-Control', PUBLIC_GET_CACHE);
+    res.json({ produits: rows.map((r) => enrichirProduit(r, mediaMap)), config });
+  }));
+
+  router.post('/commandes', ah(async (req, res) => {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(commandeRateBucket, ip, 8, 10 * 60 * 1000);
+    if (!rl.allowed) {
+      res.status(429).json({ error: 'Trop de demandes. Merci de réessayer dans quelques minutes.' });
+      return;
+    }
+    const parsed = commandeSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'Formulaire de commande invalide.',
+        details: parsed.error.flatten().fieldErrors,
+      });
+      return;
+    }
+    const d = parsed.data;
+    const produitRow = await db.one<{
+      id: string;
+      nom: string;
+      prix_achat_gnf: string | number | null;
+      prix_location_jour_gnf: string | number | null;
+    }>('SELECT id, nom, prix_achat_gnf, prix_location_jour_gnf FROM produit WHERE id = $1 AND deleted_at IS NULL AND publie = 1', [
+      d.produit_id,
+    ]);
+    if (!produitRow) {
+      res.status(404).json({ error: 'Produit introuvable ou momentanément indisponible.' });
+      return;
+    }
+    const prixUnitaireBrut = d.type === 'achat' ? produitRow.prix_achat_gnf : produitRow.prix_location_jour_gnf;
+    if (prixUnitaireBrut === null || prixUnitaireBrut === undefined) {
+      res.status(400).json({
+        error: d.type === 'achat' ? 'Ce produit n’est pas proposé à la vente.' : 'Ce produit n’est pas proposé à la location.',
+      });
+      return;
+    }
+    const config = await loadBoutiqueConfig();
+    const zone = config.zones_livraison.find((z) => z.nom === d.zone_livraison);
+    if (!zone) {
+      res.status(400).json({ error: 'Zone de livraison inconnue. Veuillez recharger la page et réessayer.' });
+      return;
+    }
+    const prixUnitaire = Number(prixUnitaireBrut);
+    const quantite = d.type === 'achat' ? d.quantite! : d.jours!;
+    const sousTotal = prixUnitaire * quantite;
+    const total = sousTotal + zone.tarif_gnf;
+    const reference =
+      'CMD-' +
+      new Date().toISOString().slice(0, 10).replace(/-/g, '') +
+      '-' +
+      crypto.randomBytes(3).toString('hex').toUpperCase();
+    const commandeId = crypto.randomUUID();
+    await db.run(
+      `INSERT INTO commande (id, reference, type, produit_id, produit_nom, quantite, jours, prix_unitaire_gnf,
+        sous_total_gnf, zone_livraison, frais_livraison_gnf, adresse_livraison, nom_client, telephone,
+        courriel, organisation, note, statut, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, 'nouvelle', $18, $18)`,
+      [
+        commandeId,
+        reference,
+        d.type,
+        produitRow.id,
+        produitRow.nom,
+        d.type === 'achat' ? d.quantite! : 1,
+        d.type === 'location' ? d.jours! : null,
+        prixUnitaire,
+        sousTotal,
+        zone.nom,
+        zone.tarif_gnf,
+        d.adresse_livraison,
+        d.nom_client,
+        d.telephone,
+        d.courriel,
+        d.organisation,
+        d.note,
+        nowIso(),
+      ],
+    );
+    res.status(201).json({
+      success: true,
+      reference,
+      total,
+      sous_total: sousTotal,
+      frais_livraison: zone.tarif_gnf,
+      message: 'Votre commande a bien été enregistrée. Nos conseillers vous contactent pour la confirmer.',
+    });
+  }));
 
   // ==========================================
   // ADMIN AUTH & SECURITY (Module 1)
@@ -1882,6 +2024,218 @@ export function createApiRouter(): Router {
         details: JSON.parse(String(r.details_json || '{}')),
       })),
     });
+  }));
+
+  // ==========================================
+  // MODULE 10 : BOUTIQUE (produits, commandes, livraison)
+  // ==========================================
+  router.get('/admin/produits', requireAuth, ah(async (_req, res) => {
+    const mediaMap = await getMediaMap();
+    const rows = (await db.all(
+      `SELECT id, slug, nom, description, famille_slug, media_id, prix_achat_gnf, prix_location_jour_gnf,
+              vente_active, location_active, position, publie, deleted_at
+       FROM produit WHERE deleted_at IS NULL ORDER BY position ASC, nom ASC`,
+    )) as Array<Record<string, unknown>>;
+    res.json({ produits: rows.map((r) => enrichirProduit(r, mediaMap)) });
+  }));
+
+  router.post('/admin/produits', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const parsed = produitInputSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'Fiche produit invalide.',
+        details: parsed.error.flatten().fieldErrors,
+      });
+      return;
+    }
+    const d = parsed.data;
+    const conflit = await db.one('SELECT id FROM produit WHERE slug = $1', [d.slug]);
+    if (conflit) {
+      res.status(409).json({ error: 'Ce slug de produit existe déjà.' });
+      return;
+    }
+    const maxRow = await db.one<{ m: number | null }>('SELECT MAX(position) AS m FROM produit');
+    const position = d.position ?? Number(maxRow?.m ?? 0) + 1;
+    const id = crypto.randomUUID();
+    await db.run(
+      `INSERT INTO produit (id, slug, nom, description, famille_slug, media_id, prix_achat_gnf,
+          prix_location_jour_gnf, vente_active, location_active, position, publie, deleted_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NULL, $13, $13)`,
+      [
+        id,
+        d.slug,
+        d.nom,
+        d.description,
+        d.famille_slug,
+        d.media_id ?? null,
+        d.prix_achat_gnf ?? null,
+        d.prix_location_jour_gnf ?? null,
+        (d.vente_active ?? true) ? 1 : 0,
+        (d.location_active ?? false) ? 1 : 0,
+        position,
+        (d.publie ?? true) ? 1 : 0,
+        nowIso(),
+      ],
+    );
+    await logAudit({
+      utilisateurId: req.adminUser!.sub,
+      utilisateurNom: req.adminUser!.nom,
+      action: 'creation',
+      entite: 'produit',
+      entiteId: id,
+      details: { nom: d.nom, slug: d.slug },
+    });
+    res.status(201).json({ id, slug: d.slug });
+  }));
+
+  router.patch('/admin/produits/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existant = await db.one<Record<string, unknown>>(
+      'SELECT * FROM produit WHERE id = $1 AND deleted_at IS NULL',
+      [req.params.id],
+    );
+    if (!existant) {
+      res.status(404).json({ error: 'Produit introuvable.' });
+      return;
+    }
+    const parsed = produitInputSchema.partial().safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'Fiche produit invalide.',
+        details: parsed.error.flatten().fieldErrors,
+      });
+      return;
+    }
+    const d = parsed.data;
+    await db.run(
+      `UPDATE produit SET slug = $1, nom = $2, description = $3, famille_slug = $4, media_id = $5,
+          prix_achat_gnf = $6, prix_location_jour_gnf = $7, vente_active = $8, location_active = $9,
+          position = $10, publie = $11, updated_at = $12
+       WHERE id = $13`,
+      [
+        d.slug ?? String(existant.slug),
+        d.nom ?? String(existant.nom),
+        d.description ?? String(existant.description ?? ''),
+        d.famille_slug ?? String(existant.famille_slug ?? ''),
+        d.media_id === undefined ? (existant.media_id as string | null) : d.media_id,
+        d.prix_achat_gnf === undefined
+          ? (existant.prix_achat_gnf === null || existant.prix_achat_gnf === undefined ? null : Number(existant.prix_achat_gnf))
+          : d.prix_achat_gnf,
+        d.prix_location_jour_gnf === undefined
+          ? (existant.prix_location_jour_gnf === null || existant.prix_location_jour_gnf === undefined ? null : Number(existant.prix_location_jour_gnf))
+          : d.prix_location_jour_gnf,
+        d.vente_active === undefined ? Number(existant.vente_active) : d.vente_active ? 1 : 0,
+        d.location_active === undefined ? Number(existant.location_active) : d.location_active ? 1 : 0,
+        d.position ?? Number(existant.position),
+        d.publie === undefined ? Number(existant.publie) : d.publie ? 1 : 0,
+        nowIso(),
+        req.params.id,
+      ],
+    );
+    await logAudit({
+      utilisateurId: req.adminUser!.sub,
+      utilisateurNom: req.adminUser!.nom,
+      action: d.publie === undefined ? 'modification' : d.publie ? 'publication' : 'depublication',
+      entite: 'produit',
+      entiteId: req.params.id,
+      details: { nom: d.nom ?? existant.nom },
+    });
+    res.json({ success: true });
+  }));
+
+  router.delete('/admin/produits/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const existant = await db.one<{ nom: string }>('SELECT nom FROM produit WHERE id = $1 AND deleted_at IS NULL', [
+      req.params.id,
+    ]);
+    if (!existant) {
+      res.status(404).json({ error: 'Produit introuvable.' });
+      return;
+    }
+    await db.run('UPDATE produit SET deleted_at = $1, publie = 0, updated_at = $2 WHERE id = $3', [
+      nowIso(),
+      nowIso(),
+      req.params.id,
+    ]);
+    await logAudit({
+      utilisateurId: req.adminUser!.sub,
+      utilisateurNom: req.adminUser!.nom,
+      action: 'suppression',
+      entite: 'produit',
+      entiteId: req.params.id,
+      details: { nom: existant.nom },
+    });
+    res.json({ success: true });
+  }));
+
+  router.get('/admin/commandes', requireAuth, ah(async (_req, res) => {
+    const rows = (await db.all('SELECT * FROM commande ORDER BY created_at DESC LIMIT 300')) as Array<
+      Record<string, unknown>
+    >;
+    res.json({
+      commandes: rows.map((r) => ({
+        ...r,
+        prix_unitaire_gnf: Number(r.prix_unitaire_gnf),
+        sous_total_gnf: Number(r.sous_total_gnf),
+        frais_livraison_gnf: Number(r.frais_livraison_gnf),
+      })),
+    });
+  }));
+
+  router.patch('/admin/commandes/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const parsed = commandeStatutSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Statut invalide.' });
+      return;
+    }
+    const existant = await db.one<{ reference: string }>('SELECT reference FROM commande WHERE id = $1', [
+      req.params.id,
+    ]);
+    if (!existant) {
+      res.status(404).json({ error: 'Commande introuvable.' });
+      return;
+    }
+    await db.run('UPDATE commande SET statut = $1, updated_at = $2 WHERE id = $3', [
+      parsed.data.statut,
+      nowIso(),
+      req.params.id,
+    ]);
+    await logAudit({
+      utilisateurId: req.adminUser!.sub,
+      utilisateurNom: req.adminUser!.nom,
+      action: 'modification',
+      entite: 'commande',
+      entiteId: existant.reference,
+      details: { statut: parsed.data.statut },
+    });
+    res.json({ success: true });
+  }));
+
+  router.get('/admin/boutique-config', requireAuth, ah(async (_req, res) => {
+    res.json({ config: await loadBoutiqueConfig() });
+  }));
+
+  router.patch('/admin/boutique-config', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const parsed = boutiqueConfigSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'Configuration boutique invalide.',
+        details: parsed.error.flatten().fieldErrors,
+      });
+      return;
+    }
+    await db.run(
+      `INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES ($1, $2, $3)
+       ON CONFLICT (cle) DO UPDATE SET valeur_json = $2, updated_at = $3`,
+      ['boutique_config', JSON.stringify(parsed.data), nowIso()],
+    );
+    await logAudit({
+      utilisateurId: req.adminUser!.sub,
+      utilisateurNom: req.adminUser!.nom,
+      action: 'modification',
+      entite: 'boutique_config',
+      entiteId: 'boutique_config',
+      details: { zones: parsed.data.zones_livraison.length },
+    });
+    res.json({ config: parsed.data });
   }));
 
   return router;

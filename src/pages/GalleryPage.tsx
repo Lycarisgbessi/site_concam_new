@@ -6,7 +6,7 @@ import { ResilientImage } from '../components/ConcamMotifs';
 import { HeroCarouselBackground, resolveSlidesFromIds, type HeroSlide } from '../components/HeroCarouselBackground';
 import type { FamilleService, GalleryItem, MediaAsset, VitrineExperienceConfig } from '../types';
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 12;
 
 const GALLERY_FALLBACK_SLIDES: HeroSlide[] = [
   {
@@ -49,6 +49,23 @@ export function GalleryPage({
   const [loading, setLoading] = useState(true);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [totalTous, setTotalTous] = useState(0);
+  const [compteurs, setCompteurs] = useState<Record<string, number>>({});
+
+  // Compteurs par famille : un seul chargement global pour étiqueter les filtres.
+  useEffect(() => {
+    apiFetch<{ items: GalleryItem[] }>('/api/galerie')
+      .then((res) => {
+        const compte: Record<string, number> = {};
+        for (const it of res.items) {
+          const slug = it.famille?.slug ?? 'sans-famille';
+          compte[slug] = (compte[slug] ?? 0) + 1;
+        }
+        setCompteurs(compte);
+        setTotalTous(res.items.length);
+      })
+      .catch(() => {});
+  }, []);
 
   const familleFilter = searchParams.get('famille') || 'toutes';
   const typeFilter = searchParams.get('type') || 'tous';
@@ -143,34 +160,34 @@ export function GalleryPage({
         </div>
       </section>
 
-      {/* Filtres en badges blancs à coins arrondis (§3.2 & §5.4) */}
-      <section className="bg-[#F4F3F3] border-b border-black/8 py-6">
+      {/* Filtres épinglés sous le menu, avec compteur par famille (§3.2 & §5.4) */}
+      <section className="bg-[#F4F3F3]/95 backdrop-blur-sm border-b border-black/8 py-5 sticky top-16 z-30 shadow-[0_6px_18px_-12px_rgba(26,26,26,0.25)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer par famille de services">
               <button
                 type="button"
                 onClick={() => updateFilter('famille', 'toutes')}
-                className={`px-4 py-2 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
+                className={`px-4 py-2 rounded-md text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
                   familleFilter === 'toutes'
                     ? 'bg-[#B01E23] text-white border-[#B01E23]'
                     : 'bg-white text-[#1A1A1A] border-black/10 hover:border-[#B01E23]'
                 }`}
               >
-                Toutes les familles
+                Toutes les familles {totalTous > 0 && `(${totalTous})`}
               </button>
               {families.map((f) => (
                 <button
                   key={f.id}
                   type="button"
                   onClick={() => updateFilter('famille', f.slug)}
-                  className={`px-4 py-2 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
+                  className={`px-4 py-2 rounded-md text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
                     familleFilter === f.slug
                       ? 'bg-[#B01E23] text-white border-[#B01E23]'
                       : 'bg-white text-[#1A1A1A] border-black/10 hover:border-[#B01E23]'
                   }`}
                 >
-                  {f.nom}
+                  {f.nom} {compteurs[f.slug] !== undefined && `(${compteurs[f.slug]})`}
                 </button>
               ))}
             </div>
@@ -227,7 +244,7 @@ export function GalleryPage({
                 {displayedItems.map((item, idx) => (
                   <article
                     key={item.id}
-                    className="break-inside-avoid rounded-xl border border-black/10 bg-[#F4F3F3] overflow-hidden group"
+                    className="break-inside-avoid relative rounded-xl border border-black/10 bg-[#1A1A1A] overflow-hidden group shadow-[0_10px_30px_-18px_rgba(26,26,26,0.4)] transition-shadow hover:shadow-[0_18px_40px_-20px_rgba(26,26,26,0.5)]"
                   >
                     <button
                       type="button"
@@ -235,14 +252,14 @@ export function GalleryPage({
                       aria-label={`Agrandir ${item.titre}`}
                       className="block w-full text-left relative cursor-pointer focus-visible:outline-2 focus-visible:outline-[#B01E23]"
                     >
-                      <div className="relative overflow-hidden bg-white">
+                      <div className="relative overflow-hidden">
                         {item.media.type === 'video' ? (
                           <div className="aspect-video bg-[#1A1A1A] flex items-center justify-center relative">
                             <video
                               src={item.media.url}
                               preload="metadata"
                               muted
-                              className="w-full h-full object-cover opacity-80"
+                              className="w-full h-full object-cover opacity-85"
                             />
                             <span className="absolute inset-0 flex items-center justify-center">
                               <span className="w-12 h-12 rounded-full bg-[#B01E23] text-white flex items-center justify-center shadow-lg">
@@ -254,20 +271,25 @@ export function GalleryPage({
                           <ResilientImage
                             src={item.media.url}
                             alt={item.media.texte_alternatif || item.titre}
-                            className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-300"
+                            className="w-full h-auto object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
                           />
                         )}
-                      </div>
-                      <div className="p-4 bg-white">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#B01E23]">
-                          {item.famille?.nom ?? 'Réalisation'}
-                        </span>
-                        <h2 className="mt-1 font-display text-base font-bold text-[#1A1A1A]">
-                          {item.titre}
-                        </h2>
-                        {item.legende && (
-                          <p className="mt-1 text-xs text-[#1A1A1A]/70 line-clamp-2">{item.legende}</p>
-                        )}
+
+                        {/* Voile de légende : famille et titre toujours lisibles, légende au survol */}
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent pt-12 pb-3.5 px-4 text-white"
+                        >
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-white/75">
+                            {item.famille?.nom ?? 'Réalisation'}
+                          </span>
+                          <h2 className="mt-0.5 font-display text-sm font-bold leading-snug">{item.titre}</h2>
+                          {item.legende && (
+                            <p className="mt-1 text-[11px] text-white/70 line-clamp-1 opacity-0 max-h-0 group-hover:opacity-100 group-hover:max-h-8 transition-all duration-300">
+                              {item.legende}
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </button>
                   </article>

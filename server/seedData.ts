@@ -95,7 +95,7 @@ export const SEED_MEDIA: SeedMedia[] = [
     url: '/src/assets/photos/concam-carnets.jpg',
     storage_key: 'seed/concam-carnets.jpg',
     nom_fichier: 'carnets-personnalises-concam.jpg',
-    texte_alternatif: 'Carnets personnalisés CONCAM Communication & Press, couverture rigide et spirale',
+    texte_alternatif: 'Carnets personnalisés CONCAM, couverture rigide et spirale',
     largeur: 1536,
     hauteur: 1024,
     poids: 167219,
@@ -201,7 +201,7 @@ export const SEED_MEDIA: SeedMedia[] = [
     url: '/src/assets/photos/concam-logo-rouge.jpg',
     storage_key: 'seed/concam-logo-rouge.jpg',
     nom_fichier: 'logo-concam-rouge.jpg',
-    texte_alternatif: 'Logo CONCAM blanc sur fond rouge — marque de l’agence de communication et presse',
+    texte_alternatif: 'Logo CONCAM blanc sur fond rouge — marque de l’agence de communication 360°',
     largeur: 960,
     hauteur: 960,
     poids: 16505,
@@ -1015,7 +1015,7 @@ export const SUB_SERVICE_IMAGES = [
   { familleSlug: 'impression-papier', subSlug: 'calendriers-muraux-et-de-bureau', mediaId: '11111111-1111-4111-8111-111111111459' },
   { familleSlug: 'impression-papier', subSlug: 'cartes-invitation-et-faire-part', mediaId: '11111111-1111-4111-8111-111111111460' },
   { familleSlug: 'impression-papier', subSlug: 'etiquettes-adhesives-en-planche-ou-rouleau', mediaId: '11111111-1111-4111-8111-111111111461' },
-  { familleSlug: 'presse-et-medias', subSlug: 'magazine-reussite-insertions-et-publireportages', mediaId: '11111111-1111-4111-8111-111111111462' },
+  { familleSlug: 'presse-et-medias', subSlug: 'magazine-reussite-insertions-et-publireportages', mediaId: '11111111-1111-4111-8111-111111111505' },
   { familleSlug: 'presse-et-medias', subSlug: 'conception-journaux-internes-et-bulletins', mediaId: '11111111-1111-4111-8111-111111111463' },
   { familleSlug: 'presse-et-medias', subSlug: 'relations-presse-et-couverture-mediatique', mediaId: '11111111-1111-4111-8111-111111111464' },
 ] as const;
@@ -1027,8 +1027,8 @@ export const FAMILY_COVER_UPDATES = [
   { familleSlug: 'salon-et-evenementiel', mediaId: '11111111-1111-4111-8111-111111111420' }, // stand modulaire
   { familleSlug: 'presentoirs-et-affichage', mediaId: '11111111-1111-4111-8111-111111111430' }, // affiches grand format
   { familleSlug: 'signaletique-entreprise', mediaId: '11111111-1111-4111-8111-111111111436' }, // enseignes LED
-  { familleSlug: 'impression-papier', mediaId: '11111111-1111-4111-8111-111111111452' }, // cartes de visite
-  { familleSlug: 'presse-et-medias', mediaId: '11111111-1111-4111-8111-111111111462' }, // magazine Réussite
+  { familleSlug: 'impression-papier', mediaId: '11111111-1111-4111-8111-111111111458' }, // feuilles de papier (carnets autocopiants)
+  { familleSlug: 'presse-et-medias', mediaId: '11111111-1111-4111-8111-111111111505' }, // vraie couverture Réussite n°10
 ] as const;
 
 export const SEED_FAMILIES: SeedFamily[] = [
@@ -1048,7 +1048,7 @@ export const SEED_FAMILIES: SeedFamily[] = [
     slug: 'decoration-numerique',
     nom: 'Décoration numérique',
     pole: 'Création et Design',
-    position: 2,
+    position: 5,
     resume: 'Vitrophanie, total covering véhicules, stickers découpés et habillage mural sur mesure.',
     description_longue:
       'Habillez vos espaces professionnels, vitrines commerciales et flottes automobiles avec des impressions numériques haute définition résistantes au climat tropical. Du lettrage mural en relief au papier peint personnalisé, nos équipes assurent la conception graphique, l’impression grand format et la pose soignée sur site.',
@@ -1057,7 +1057,7 @@ export const SEED_FAMILIES: SeedFamily[] = [
   {
     id: '22222222-2222-4222-8222-222222222203',
     slug: 'salon-et-evenementiel',
-    nom: 'Salon et événementiel',
+    nom: 'Forums, séminaires et événementiel',
     pole: 'Marquage et Impression',
     position: 3,
     resume: 'Stands modulaires, comptoirs d’accueil, photocalls, badges et kits de conférence.',
@@ -1081,7 +1081,7 @@ export const SEED_FAMILIES: SeedFamily[] = [
     slug: 'signaletique-entreprise',
     nom: 'Signalétique d’entreprise',
     pole: 'Création et Design',
-    position: 5,
+    position: 7,
     resume: 'Enseignes LED, plaques professionnelles, fléchage directionnel et sécurité incendie.',
     description_longue:
       'Structurez l’accueil, l’orientation et la sécurité au sein de vos sièges sociaux, banques, mines, hôtels et administrations. De l’enseigne lumineuse de façade aux plaques de portes et plans d’évacuation normalisés, nos réalisations conjuguent robustesse industrielle et élégance architecturale.',
@@ -1092,7 +1092,7 @@ export const SEED_FAMILIES: SeedFamily[] = [
     slug: 'impression-papier',
     nom: 'Impression papier',
     pole: 'Marquage et Impression',
-    position: 6,
+    position: 2,
     resume: 'Cartes de visite, flyers, brochures reliées, papeterie, chemises à rabats et carnets.',
     description_longue:
       'L’imprimerie numérique et offset au service de votre crédibilité commerciale. Nous sélectionnons des papiers couchés, texturés ou recyclés et proposons des finitions haut de gamme — pelliculage mat ou soft-touch, vernis sélectif, dorure à chaud, reliure dos carré collé — pour sublimer tous vos imprimés.',
@@ -1103,7 +1103,7 @@ export const SEED_FAMILIES: SeedFamily[] = [
     slug: 'presse-et-medias',
     nom: 'Presse et médias',
     pole: 'Création et Design',
-    position: 7,
+    position: 6,
     resume: 'Magazine Réussite, publi-reportages, journaux internes et couverture éditoriale.',
     description_longue:
       'Éditrice du magazine « Réussite » depuis octobre 2016, l’Agence CONCAM met son expertise journalistique et éditoriale au service des dirigeants, entrepreneurs et institutions. Nous accompagnons la conception de vos journaux internes, bilans annuels et campagnes de visibilité presse à forte valeur ajoutée.',
@@ -1204,7 +1204,7 @@ export const SEED_SUB_SERVICES: SeedSubService[] = [
     slug: 'sacs-shopping-et-tote-bags',
     nom: 'Sacs shopping et tote bags',
     description:
-      'Offrez un contenant réutilisable et valorisant lors de vos salons, conférences et remises de dossiers. Nous réalisons des tote bags en toile de coton épaisse, des sacs non-tissés économiques et des sacs papier kraft pelliculés à poignées cordelières. Chaque sac devient un support publicitaire mobile circulant dans toute la ville de Conakry.',
+      'Offrez un contenant réutilisable et valorisant lors de vos forums, conférences et remises de dossiers. Nous réalisons des tote bags en toile de coton épaisse, des sacs non-tissés économiques et des sacs papier kraft pelliculés à poignées cordelières. Chaque sac devient un support publicitaire mobile circulant dans toute la ville de Conakry.',
     options: [
       { label: 'Matières', valeurs: ['Coton 140-280 g/m²', 'Intissé (non-woven)', 'Kraft luxe pelliculé'] },
       { label: 'Formats', valeurs: ['38 x 42 cm standard', 'À soufflet large', 'Format bouteille / dossier'] },
@@ -1395,7 +1395,7 @@ export const SEED_SUB_SERVICES: SeedSubService[] = [
     usages: ['Entreprises'],
   },
 
-  // 3. SALON ET ÉVÉNEMENTIEL (9)
+  // 3. FORUMS, SÉMINAIRES ET ÉVÉNEMENTIEL (9)
   {
     familleSlug: 'salon-et-evenementiel',
     slug: 'stands-modulaires-et-parapluies',
@@ -1946,7 +1946,7 @@ export const SEED_SUB_SERVICES: SeedSubService[] = [
     slug: 'relations-presse-et-couverture-mediatique',
     nom: 'Relations presse, rédactionnel et couverture médiatique',
     description:
-      'Donnez à vos lancements, forums et actions RSE la portée médiatique qu’ils méritent auprès de la presse nationale guinéenne. CONCAM rédige vos communiqués et dossiers de presse, coordonne vos conférences de presse à Conakry et assure la couverture éditoriale et visuelle de vos temps forts. Bénéficiez de notre ancrage média établi depuis plus de quinze ans.',
+      'Donnez à vos lancements, forums et actions RSE la portée médiatique qu’ils méritent auprès de la presse nationale guinéenne. CONCAM rédige vos communiqués et dossiers de presse, coordonne vos conférences de presse à Conakry et assure la couverture éditoriale et visuelle de vos temps forts. Bénéficiez de notre ancrage média établi depuis plus de dix ans.',
     options: [
       { label: 'Livrables', valeurs: ['Dossier de presse complet', 'Organisation point presse', 'Reportage photo & synthèse média'] },
     ],
@@ -1980,22 +1980,22 @@ export const SEED_PAGES = [
     hero_sous_titre: 'Pour une communication bien orchestrée',
     media_id: '11111111-1111-4111-8111-111111111101',
     contenu_json: {
-      hero_sur_titre: 'Agence de Communication & Press · Kaloum, Conakry · Depuis 2010',
+      hero_sur_titre: 'Agence de communication 360° · Kaloum, Conakry · Depuis 2012',
       hero_cta_devis: 'Demander un devis',
       hero_cta_services: 'Découvrir nos services',
       hero_mode: 'image',
       chiffres_cles: [
-        { valeur: 2010, prefixe: '', suffixe: '', label: 'Année de création à Kaloum' },
+        { valeur: 2012, prefixe: '', suffixe: '', label: 'Création de l’agence à Kaloum' },
         { valeur: 7, prefixe: '', suffixe: '', label: 'Familles de services', pad: 2 },
-        { valeur: 68, prefixe: '', suffixe: '', label: 'Solutions sur mesure' },
-        { valeur: 2016, prefixe: '', suffixe: '', label: 'Magazine Réussite' },
+        { valeur: 360, prefixe: '', suffixe: '°', label: 'Approche 360°' },
+        { valeur: 2016, prefixe: '', suffixe: '', label: 'Démarrage des activités' },
       ],
       deux_poles: {
         titre: 'Deux pôles d’expertise complémentaires',
         sous_titre: 'De la création graphique à la production industrielle, toute la chaîne de valeur sous un même toit.',
         creation_titre: 'Création et Design',
         creation_texte:
-          'Conseil stratégique, identité visuelle, décoration numérique, signalétique architecturale et édition de presse à travers le magazine Réussite.',
+          'Conseil stratégique, identité visuelle, décoration numérique, signalétique architecturale et l’édition du magazine Réussite.',
         creation_image_id: '11111111-1111-4111-8111-111111111412',
         marquage_titre: 'Marquage et Impression',
         marquage_texte:
@@ -2003,7 +2003,7 @@ export const SEED_PAGES = [
         marquage_image_id: '11111111-1111-4111-8111-111111111103',
       },
       magazine_reussite: {
-        badge: 'Presse & Édition',
+        badge: 'Édition',
         titre: 'Magazine Réussite',
         sous_titre: 'Le journal de l’entreprenariat, de l’excellence et du leadership des Guinéens.',
         texte:
@@ -2030,15 +2030,15 @@ export const SEED_PAGES = [
     slug: 'a-propos',
     titre: 'À propos — Agence CONCAM',
     hero_titre: 'Pour une communication bien orchestrée',
-    hero_sous_titre: 'Plus de quinze années d’excellence créative, d’impression et d’édition de presse à Conakry.',
+    hero_sous_titre: 'Plus de quatorze années d’excellence créative, d’impression et d’édition à Conakry.',
     media_id: '11111111-1111-4111-8111-111111111101',
     contenu_json: {
       frise_histoire: [
         {
-          annee: '2010',
+          annee: '2012',
           titre: 'Création de l’Agence CONCAM à Kaloum',
           texte:
-            'Fondation de CONCAM SARL (« Communication et Press ») au cœur de Manquepas, avec l’ambition d’offrir aux entreprises guinéennes un interlocuteur unique couvrant conseil, design et production.',
+            'Fondation de CONCAM SARL, agence de communication 360°, au cœur de Manquepas, avec l’ambition d’offrir aux entreprises guinéennes un interlocuteur unique couvrant conseil, design et production.',
           image_id: '11111111-1111-4111-8111-111111111416',
         },
         {
@@ -2060,7 +2060,7 @@ export const SEED_PAGES = [
         nom: 'Mme Camara Kadiatou Conté',
         fonction: 'Directrice Générale — Agence CONCAM SARL',
         citation:
-          'Depuis 2010, notre conviction reste intacte : chaque organisation mérite une communication cohérente, soignée et fidèle à son ambition. De l’objet publicitaire à la presse spécialisée, nous orchestrons chaque détail pour renforcer durablement votre image de marque.',
+          'Depuis 2012, notre conviction reste intacte : chaque organisation mérite une communication cohérente, soignée et fidèle à son ambition. De l’objet publicitaire au magazine spécialisé, nous orchestrons chaque détail pour renforcer durablement votre image de marque.',
         image_id: '11111111-1111-4111-8111-111111111106',
       },
       metiers_internes: [
@@ -2107,7 +2107,7 @@ export const SEED_PAGES = [
     slug: 'services',
     titre: 'Nos Services — Agence CONCAM',
     hero_titre: 'Sept familles, soixante-huit solutions',
-    hero_sous_titre: 'Un catalogue complet de communication, impression, marquage, signalétique, événementiel et édition de presse.',
+    hero_sous_titre: 'Un catalogue complet de communication, impression, marquage, signalétique, événementiel et édition.',
     media_id: '11111111-1111-4111-8111-111111111420',
     contenu_json: {
       intro: 'Explorez nos sept familles de services ou accédez directement à la fiche détaillée de chaque solution pour demander votre devis.',
@@ -2117,7 +2117,7 @@ export const SEED_PAGES = [
     slug: 'galerie',
     titre: 'Galerie de réalisations — Agence CONCAM',
     hero_titre: 'Nos réalisations en images',
-    hero_sous_titre: 'Découvrez nos productions en objets publicitaires, signalétique, stands événementiels, impression et presse.',
+    hero_sous_titre: 'Découvrez nos productions en objets publicitaires, signalétique, stands événementiels, impression et édition.',
     media_id: '11111111-1111-4111-8111-111111111104',
     contenu_json: {
       appel_projet: 'Vous souhaitez un rendu similaire pour votre entreprise ou événement à Conakry ?',
@@ -2140,7 +2140,7 @@ export const SEED_PAGES = [
     hero_sous_titre: 'Informations juridiques de CONCAM SARL et engagements relatifs à vos données personnelles.',
     media_id: '11111111-1111-4111-8111-111111111101',
     contenu_json: {
-      editeur: 'CONCAM SARL — Communication et Press, dirigée par Mme Camara Kadiatou Conté.',
+      editeur: 'CONCAM SARL — Agence de communication 360°, dirigée par Mme Camara Kadiatou Conté.',
       siege: 'Manquepas, à environ 50 mètres de la Pharmacie Manquepas, Commune de Kaloum, Conakry, République de Guinée.',
       donnees_personnelles:
         'Les informations recueillies via le formulaire de contact (nom, organisation, courriel, téléphone, pièce jointe) sont exclusivement destinées au traitement de votre demande de devis par l’équipe CONCAM. Aucune donnée personnelle n’est cédée ou transmise à des tiers sans votre consentement explicite.',
@@ -2250,7 +2250,7 @@ export const DEFAULT_VITRINE_EXPERIENCE = {
           id: 'pv-2',
           media_id: '11111111-1111-4111-8111-111111111203',
           titre: 'Marquage & Magazine Réussite',
-          sous_titre: 'Objets publicitaires, textiles brodés et presse',
+          sous_titre: 'Objets publicitaires, textiles brodés et édition',
         },
       ],
     },
@@ -2294,7 +2294,7 @@ export const DEFAULT_CHATBOT_CONFIG = {
       question: 'Quels services propose l’Agence CONCAM ?',
       mots_cles: ['services', 'catalogue', 'prestations', 'poles', 'offres', 'que faites vous'],
       reponse:
-        'Depuis 2010, Agence CONCAM couvre 2 pôles complémentaires : Création & Design (identité visuelle, signalétique, décoration numérique, édition de presse avec le magazine Réussite) et Marquage & Impression (68 solutions réparties en 7 familles : objets publicitaires, décoration numérique, salon & événementiel, présentoirs, signalétique d’entreprise, impression papier, presse & médias).',
+        'Depuis 2012, Agence CONCAM — agence de communication 360° — couvre 2 pôles complémentaires : Création & Design (identité visuelle, signalétique, décoration numérique, édition du magazine Réussite) et Marquage & Impression (68 solutions réparties en 7 familles : objets publicitaires, impression papier, forums & séminaires, présentoirs, décoration numérique, presse & médias, signalétique d’entreprise).',
       cta_label: 'Explorer nos 7 familles de services',
       cta_href: '/services',
       ordre: 1,
@@ -2411,4 +2411,55 @@ export const DEFAULT_CHATBOT_CONFIG = {
   ],
 };
 
+/**
+ * Boutique CONCAM : produits proposés à la vente et/ou à la location journalière.
+ * Les prix sont fictifs (GNF) et modifiables depuis le tableau de bord — le seed
+ * n'insère chaque produit qu'une seule fois et ne réécrit jamais une fiche modifiée.
+ */
+export interface SeedProduit {
+  id: string;
+  slug: string;
+  nom: string;
+  description: string;
+  familleSlug: string;
+  mediaId: string;
+  prixAchatGnf: number | null;
+  prixLocationJourGnf: number | null;
+  venteActive: boolean;
+  locationActive: boolean;
+  position: number;
+}
 
+export const DEFAULT_BOUTIQUE_CONFIG = {
+  actif: true,
+  devise: 'GNF',
+  zones_livraison: [
+    { nom: 'Kaloum — centre-ville', tarif_gnf: 50000 },
+    { nom: 'Grand Conakry', tarif_gnf: 100000 },
+    { nom: 'Intérieur du pays', tarif_gnf: 250000 },
+  ],
+};
+
+export const SEED_PRODUITS: SeedProduit[] = [
+  // Matériel événementiel et affichage : vente ET location journalière
+  { id: '33333333-3333-4333-8333-333333333301', slug: 'roll-up-kakemono-85x200', nom: 'Roll-up (kakémono enrouleur) 85×200 cm', description: 'Structure aluminium avec cassette et impression sur toile anti-curling haute définition. Prêt en 48 h, livré avec sac de transport.', familleSlug: 'presentoirs-et-affichage', mediaId: '11111111-1111-4111-8111-111111111446', prixAchatGnf: 1850000, prixLocationJourGnf: 150000, venteActive: true, locationActive: true, position: 1 },
+  { id: '33333333-3333-4333-8333-333333333302', slug: 'x-banner-60x160', nom: 'X-Banner 60×160 cm', description: 'Bâche tendue sur structure en X avec œillets renforcés. Compact, léger et rapide à déployer pour vos points d’accueil.', familleSlug: 'presentoirs-et-affichage', mediaId: '11111111-1111-4111-8111-111111111428', prixAchatGnf: 1200000, prixLocationJourGnf: 100000, venteActive: true, locationActive: true, position: 2 },
+  { id: '33333333-3333-4333-8333-333333333303', slug: 'oriflamme-beach-flag', nom: 'Oriflamme / Beach flag', description: 'Mât télescopique et voile imprimé au jet d’encre résistant aux UV. Base croisée ou plate à lester selon le terrain.', familleSlug: 'salon-et-evenementiel', mediaId: '11111111-1111-4111-8111-111111111429', prixAchatGnf: 1650000, prixLocationJourGnf: 120000, venteActive: true, locationActive: true, position: 3 },
+  { id: '33333333-3333-4333-8333-333333333304', slug: 'tente-barnum-3x3', nom: 'Tente pliante / Barnum 3×3 m', description: 'Structure acier laqué, toile imperméable personnalisée sur les quatre pans. Idéale pour vos lancements et actions de terrain.', familleSlug: 'salon-et-evenementiel', mediaId: '11111111-1111-4111-8111-111111111426', prixAchatGnf: 4500000, prixLocationJourGnf: 350000, venteActive: true, locationActive: true, position: 4 },
+  { id: '33333333-3333-4333-8333-333333333305', slug: 'comptoir-accueil-rigide', nom: 'Comptoir d’accueil personnalisé', description: 'Comptoir rigide graphique avec plan de pose, rangement intégré et visuels remplaçables. Montage sans outillage.', familleSlug: 'salon-et-evenementiel', mediaId: '11111111-1111-4111-8111-111111111421', prixAchatGnf: 3800000, prixLocationJourGnf: 300000, venteActive: true, locationActive: true, position: 5 },
+  { id: '33333333-3333-4333-8333-333333333306', slug: 'stand-modulaire-parapluie', nom: 'Stand modulaire parapluie', description: 'Mur graphique en cassette aluminium, ensemble complet : mur, comptoir, roll-ups coordonnés et éclairage LED.', familleSlug: 'salon-et-evenementiel', mediaId: '11111111-1111-4111-8111-111111111420', prixAchatGnf: 7500000, prixLocationJourGnf: 600000, venteActive: true, locationActive: true, position: 6 },
+  { id: '33333333-3333-4333-8333-333333333307', slug: 'arche-totem-evenementiel', nom: 'Arche et totem événementiel', description: 'Arche de départ et totems d’orientation imprimés 4/0. Structures rigides réutilisables pour vos forums et courses.', familleSlug: 'salon-et-evenementiel', mediaId: '11111111-1111-4111-8111-111111111422', prixAchatGnf: 2400000, prixLocationJourGnf: 180000, venteActive: true, locationActive: true, position: 7 },
+  { id: '33333333-3333-4333-8333-333333333308', slug: 'photocall-mur-images', nom: 'Photocall / mur d’images', description: 'Mur d’images anti-reflet avec structure télescopique réglable. Mise en valeur des sponsors pendant vos conférences de presse.', familleSlug: 'salon-et-evenementiel', mediaId: '11111111-1111-4111-8111-111111111445', prixAchatGnf: 3200000, prixLocationJourGnf: 250000, venteActive: true, locationActive: true, position: 8 },
+  { id: '33333333-3333-4333-8333-333333333309', slug: 'tapis-rouge-imprime', nom: 'Tapis rouge et moquette imprimée', description: 'Tapis déroulant personnalisé (logo intégral ou répété), envers antidérapant. Location avec installation et retrait inclus.', familleSlug: 'salon-et-evenementiel', mediaId: '11111111-1111-4111-8111-111111111423', prixAchatGnf: 2800000, prixLocationJourGnf: 220000, venteActive: true, locationActive: true, position: 9 },
+  { id: '33333333-3333-4333-8333-333333333310', slug: 'kit-conference-seminaire', nom: 'Kit complet de conférence / séminaire', description: 'Ensemble clé en main : photocall, pupitre, badges et lanyards, pupitre habillé et signalétique de salle. Pose par nos équipes.', familleSlug: 'salon-et-evenementiel', mediaId: '11111111-1111-4111-8111-111111111427', prixAchatGnf: 5200000, prixLocationJourGnf: 400000, venteActive: true, locationActive: true, position: 10 },
+  { id: '33333333-3333-4333-8333-333333333311', slug: 'chevalet-stop-trottoir', nom: 'Chevalet de rue / stop-trottoir', description: 'Chevalet double face A1 en aluminium avec panneaux imprimés recto-verso. Parfait pour guider vos visiteurs.', familleSlug: 'presentoirs-et-affichage', mediaId: '11111111-1111-4111-8111-111111111431', prixAchatGnf: 650000, prixLocationJourGnf: 50000, venteActive: true, locationActive: true, position: 11 },
+  { id: '33333333-3333-4333-8333-333333333312', slug: 'caisson-lumineux-retroeclaire', nom: 'Caisson lumineux rétroéclairé', description: 'Caisson LED à diffusion homogène, face impression brillante et cadre aluminium. Version intérieure ou extérieure.', familleSlug: 'presentoirs-et-affichage', mediaId: '11111111-1111-4111-8111-111111111433', prixAchatGnf: 2100000, prixLocationJourGnf: 160000, venteActive: true, locationActive: true, position: 12 },
+  // Objets publicitaires : vente seulement
+  { id: '33333333-3333-4333-8333-333333333313', slug: 'stylos-publicitaires', nom: 'Stylos personnalisés', description: 'Stylos bicolores, tampographie du logo haute précision, écriture fluide. Tarif unitaire dégressif selon la quantité.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111107', prixAchatGnf: 25000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 13 },
+  { id: '33333333-3333-4333-8333-333333333314', slug: 'mugs-tasses-personnalises', nom: 'Mugs et tasses personnalisés', description: 'Céramique A, marquage four haute tenue au lave-vaisselle. Emballage individuel possible pour vos coffrets.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111404', prixAchatGnf: 45000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 14 },
+  { id: '33333333-3333-4333-8333-333333333315', slug: 't-shirts-polos-personnalises', nom: 'T-shirts et polos personnalisés', description: 'Coton lourd ou piqué premium, broderie ou flocage bicolore. Tailles S à XXL, échantillonnage avant production.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111405', prixAchatGnf: 85000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 15 },
+  { id: '33333333-3333-4333-8333-333333333316', slug: 'casquettes-brodees', nom: 'Casquettes brodées', description: 'Broderie 6 fils sur twill peigné, fermeture réglable. Marquage du logo devant, initiales ou année sur le côté.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111406', prixAchatGnf: 55000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 16 },
+  { id: '33333333-3333-4333-8333-333333333317', slug: 'sacs-tote-bags', nom: 'Sacs tote bags et sacs shopping', description: 'Toile de coton épaisse ou non-tissé économique, poignées cordelières. Votre marque circule dans toute la ville.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111407', prixAchatGnf: 65000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 17 },
+  { id: '33333333-3333-4333-8333-333333333318', slug: 'cles-usb-personnalisees', nom: 'Clés USB personnalisées', description: 'Boîtier métal brossé ou carte ultra-plate, gravure logo, 8 à 64 Go avec pré-chargement de vos fichiers.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111108', prixAchatGnf: 95000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 18 },
+  { id: '33333333-3333-4333-8333-333333333319', slug: 'carnets-personnalises', nom: 'Carnets personnalisés', description: 'Couverture rigide ou spirale, papier 80 g règlée, personnalisation couverture et tranche. Idéal coffrets direction.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111109', prixAchatGnf: 60000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 19 },
+];

@@ -157,3 +157,51 @@ CREATE INDEX IF NOT EXISTS idx_message_contact_created ON message_contact (creat
 CREATE INDEX IF NOT EXISTS idx_journal_audit_created ON journal_audit (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_item_galerie_publie ON item_galerie (deleted_at, publie);
 CREATE INDEX IF NOT EXISTS idx_sous_service_famille ON sous_service (famille_id);
+
+
+-- ---------------------------------------------------------------
+-- Boutique (ajout 2026-12) : produits en vente/location + commandes
+-- ---------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS produit (
+  id UUID PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  nom TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  famille_slug TEXT NOT NULL DEFAULT '',
+  media_id UUID REFERENCES media(id) ON DELETE RESTRICT,
+  prix_achat_gnf BIGINT,
+  prix_location_jour_gnf BIGINT,
+  vente_active INTEGER NOT NULL DEFAULT 1,
+  location_active INTEGER NOT NULL DEFAULT 0,
+  position INTEGER NOT NULL DEFAULT 0,
+  publie INTEGER NOT NULL DEFAULT 1,
+  deleted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS commande (
+  id UUID PRIMARY KEY,
+  reference TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL CHECK (type IN ('achat', 'location')),
+  produit_id UUID REFERENCES produit(id) ON DELETE SET NULL,
+  produit_nom TEXT NOT NULL,
+  quantite INTEGER NOT NULL DEFAULT 1,
+  jours INTEGER,
+  prix_unitaire_gnf BIGINT NOT NULL,
+  sous_total_gnf BIGINT NOT NULL,
+  zone_livraison TEXT NOT NULL,
+  frais_livraison_gnf BIGINT NOT NULL DEFAULT 0,
+  adresse_livraison TEXT NOT NULL,
+  nom_client TEXT NOT NULL,
+  telephone TEXT NOT NULL,
+  courriel TEXT NOT NULL,
+  organisation TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  statut TEXT NOT NULL DEFAULT 'nouvelle' CHECK (statut IN ('nouvelle', 'confirmee', 'livree', 'annulee')),
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_produit_publie ON produit (deleted_at, publie, position);
+CREATE INDEX IF NOT EXISTS idx_commande_created ON commande (created_at DESC);

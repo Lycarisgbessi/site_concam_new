@@ -11,6 +11,8 @@ import {
   SEED_PAGES,
   DEFAULT_VITRINE_EXPERIENCE,
   DEFAULT_CHATBOT_CONFIG,
+  SEED_PRODUITS,
+  DEFAULT_BOUTIQUE_CONFIG,
 } from './seedData.js';
 import { hashPasswordArgon2id } from './security.js';
 
@@ -194,7 +196,7 @@ async function seed(tx: Db): Promise<void> {
         items: [
           {
             mediaId: '11111111-1111-4111-8111-111111111104',
-            titre: 'Stand modulaire salon professionnel — Kaloum',
+            titre: 'Stand modulaire forums & séminaires — Kaloum',
             legende: 'Mur d’image rétroéclairé, comptoir d’accueil et roll-ups coordonnés.',
           },
           {
@@ -445,6 +447,21 @@ async function seed(tx: Db): Promise<void> {
             c.pad = 2;
             modifie = true;
           }
+          if (c.label === 'Année de création à Kaloum' && c.valeur === 2010) {
+            c.valeur = 2012;
+            c.label = 'Création de l’agence à Kaloum';
+            modifie = true;
+          }
+          if (c.label === 'Solutions sur mesure') {
+            c.valeur = 360;
+            c.suffixe = '°';
+            c.label = 'Approche 360°';
+            modifie = true;
+          }
+          if (c.label === 'Magazine Réussite' && c.valeur === 2016) {
+            c.label = 'Démarrage des activités';
+            modifie = true;
+          }
         }
       }
       const poles = contenu.deux_poles as Record<string, unknown> | undefined;
@@ -473,6 +490,11 @@ async function seed(tx: Db): Promise<void> {
             etape.image_id = cible;
             modifie = true;
           }
+          // L'agence a été créée en 2012 (démarrage des activités en 2016).
+          if (String(etape.annee) === '2010') {
+            etape.annee = '2012';
+            modifie = true;
+          }
         }
       }
     }
@@ -485,6 +507,161 @@ async function seed(tx: Db): Promise<void> {
       ]);
     }
   }
+
+  // 4quinquies-bis. Surfaces de visite : retrait de la mention « presse » et positionnement
+  // « agence de communication 360° ». Remplacements littéraux idempotents — seules les
+  // valeurs d'origine du jeu de démonstration sont touchées, jamais un contenu admin.
+  const REMPLACEMENTS_PRESSE: Array<[string, string]> = [
+    ['Agence de Communication & Press · Kaloum, Conakry · Depuis 2010', 'Agence de communication 360° · Kaloum, Conakry · Depuis 2012'],
+    ['signalétique architecturale et édition de presse à travers le magazine Réussite.', 'signalétique architecturale et l’édition du magazine Réussite.'],
+    ['Presse & Édition', 'Édition'],
+    ['Plus de quinze années d’excellence créative, d’impression et d’édition de presse à Conakry.', 'Plus de quatorze années d’excellence créative, d’impression et d’édition à Conakry.'],
+    ['CONCAM SARL (« Communication et Press ») au cœur de Manquepas', 'CONCAM SARL, agence de communication 360°, au cœur de Manquepas'],
+    ['Depuis 2010, notre conviction reste intacte', 'Depuis 2012, notre conviction reste intacte'],
+    ['De l’objet publicitaire à la presse spécialisée', 'De l’objet publicitaire au magazine spécialisé'],
+    ['Un catalogue complet de communication, impression, marquage, signalétique, événementiel et édition de presse.', 'Un catalogue complet de communication, impression, marquage, signalétique, événementiel et édition.'],
+    ['stands événementiels, impression et presse.', 'stands événementiels, impression et édition.'],
+    ['CONCAM SARL — Communication et Press, dirigée par', 'CONCAM SARL — Agence de communication 360°, dirigée par'],
+    ['Depuis 2010, Agence CONCAM couvre 2 pôles', 'Depuis 2012, Agence CONCAM — agence de communication 360° — couvre 2 pôles'],
+    ['édition de presse avec le magazine Réussite', 'édition du magazine Réussite'],
+    ['(identité visuelle, signalétique, décoration numérique, édition du magazine Réussite) et Marquage & Impression (68 solutions réparties en 7 familles : objets publicitaires, décoration numérique, salon & événementiel, présentoirs, signalétique d’entreprise, impression papier, presse & médias)', '(identité visuelle, signalétique, décoration numérique, édition du magazine Réussite) et Marquage & Impression (68 solutions réparties en 7 familles : objets publicitaires, impression papier, forums & séminaires, présentoirs, décoration numérique, presse & médias, signalétique d’entreprise)'],
+  ];
+  const appliquerRemplacements = (texte: string): string => {
+    let sortie = texte;
+    for (const [avant, apres] of REMPLACEMENTS_PRESSE) {
+      if (sortie.includes(avant)) sortie = sortie.split(avant).join(apres);
+    }
+    return sortie;
+  };
+  for (const pageRow of (await tx.all<{ slug: string; hero_sous_titre: string; contenu_json: string }>(
+    'SELECT slug, hero_sous_titre, contenu_json FROM page WHERE slug IN ($1, $2, $3, $4, $5)',
+    ['accueil', 'a-propos', 'services', 'galerie', 'mentions-legales'],
+  )) as Array<{ slug: string; hero_sous_titre: string; contenu_json: string }>) {
+    const sousTitre = appliquerRemplacements(pageRow.hero_sous_titre ?? '');
+    const contenu = appliquerRemplacements(pageRow.contenu_json ?? '');
+    if (sousTitre !== pageRow.hero_sous_titre || contenu !== pageRow.contenu_json) {
+      await tx.run('UPDATE page SET hero_sous_titre = $1, contenu_json = $2, updated_at = $3 WHERE slug = $4', [
+        sousTitre,
+        contenu,
+        now,
+        pageRow.slug,
+      ]);
+    }
+  }
+  const chatbotRows = await tx.all<{ valeur_json: string }>(
+    'SELECT valeur_json FROM parametre_site WHERE cle = $1',
+    ['chatbot_config'],
+  );
+  if (chatbotRows[0]) {
+    const chatbotCorrige = appliquerRemplacements(chatbotRows[0].valeur_json);
+    if (chatbotCorrige !== chatbotRows[0].valeur_json) {
+      await tx.run('UPDATE parametre_site SET valeur_json = $1, updated_at = $2 WHERE cle = $3', [
+        chatbotCorrige,
+        now,
+        'chatbot_config',
+      ]);
+    }
+  }
+  // Alts de médias de marque comportant l'ancienne dénomination.
+  await tx.run(
+    `UPDATE media SET texte_alternatif = 'Carnets personnalisés CONCAM, couverture rigide et spirale'
+     WHERE id = $1 AND texte_alternatif = 'Carnets personnalisés CONCAM Communication & Press, couverture rigide et spirale'`,
+    ['11111111-1111-4111-8111-111111111109'],
+  );
+  await tx.run(
+    `UPDATE media SET texte_alternatif = 'Logo CONCAM blanc sur fond rouge — marque de l’agence de communication 360°'
+     WHERE id = $1 AND texte_alternatif = 'Logo CONCAM blanc sur fond rouge — marque de l’agence de communication et presse'`,
+    ['11111111-1111-4111-8111-111111111106'],
+  );
+
+  // 4quinquies-ter. Renommage de la famille événementielle : l'agence organise des
+  // forums et séminaires, pas des salons. Idempotent (ancien nom uniquement).
+  await tx.run(
+    `UPDATE famille_service SET nom = 'Forums, séminaires et événementiel', updated_at = $1
+     WHERE slug = 'salon-et-evenementiel' AND nom = 'Salon et événementiel'`,
+    [now],
+  );
+  await tx.run(
+    `UPDATE item_galerie SET titre = 'Stand modulaire forums & séminaires — Kaloum', updated_at = $1
+     WHERE titre = 'Stand modulaire salon professionnel — Kaloum'`,
+    [now],
+  );
+
+  // 4quinquies-quater. Ordre de priorité des familles demandé par l'agence :
+  // objets publicitaires → impression papier → forums & séminaires → présentoirs
+  // → décoration numérique → presse → signalétique. La réécriture ne s'applique
+  // que si l'ancien ordre de démonstration est encore intact (jamais un
+  // réordonnancement effectué depuis l'admin).
+  const ORDRE_ANCIEN: Record<string, number> = {
+    'objets-publicitaires': 1,
+    'decoration-numerique': 2,
+    'salon-et-evenementiel': 3,
+    'presentoirs-et-affichage': 4,
+    'signaletique-entreprise': 5,
+    'impression-papier': 6,
+    'presse-et-medias': 7,
+  };
+  const ORDRE_NOUVEAU: Record<string, number> = {
+    'objets-publicitaires': 1,
+    'impression-papier': 2,
+    'salon-et-evenementiel': 3,
+    'presentoirs-et-affichage': 4,
+    'decoration-numerique': 5,
+    'presse-et-medias': 6,
+    'signaletique-entreprise': 7,
+  };
+  const famillesOrdre = (await tx.all<{ id: string; slug: string; position: number }>(
+    'SELECT id, slug, position FROM famille_service WHERE deleted_at IS NULL',
+  )) as Array<{ id: string; slug: string; position: number }>;
+  const conformeAncien =
+    famillesOrdre.length === 7 &&
+    famillesOrdre.every((f) => ORDRE_ANCIEN[f.slug] === f.position);
+  if (conformeAncien) {
+    for (const f of famillesOrdre) {
+      const nouvelle = ORDRE_NOUVEAU[f.slug];
+      if (nouvelle && nouvelle !== f.position) {
+        await tx.run('UPDATE famille_service SET position = $1, updated_at = $2 WHERE id = $3', [
+          nouvelle,
+          now,
+          f.id,
+        ]);
+      }
+    }
+  }
+
+  // 4quinquies-quinto. Couvertures corrigées : « Impression papier » affiche du papier
+  // (feuilles de carnets autocopiants) et la famille presse affiche une vraie couverture
+  // du magazine Réussite. Idempotent (ancien média uniquement).
+  await tx.run(
+    `UPDATE famille_service SET media_couverture_id = '11111111-1111-4111-8111-111111111458', updated_at = $1
+     WHERE slug = 'impression-papier' AND media_couverture_id = '11111111-1111-4111-8111-111111111452'`,
+    [now],
+  );
+  await tx.run(
+    `UPDATE famille_service SET media_couverture_id = '11111111-1111-4111-8111-111111111505', updated_at = $1
+     WHERE slug = 'presse-et-medias' AND media_couverture_id = '11111111-1111-4111-8111-111111111462'`,
+    [now],
+  );
+  // Sous-service magazine : les vraies couvertures du magazine remplacent l'image conçue.
+  const subMagazine = await tx.all<{ id: string; images_json: string }>(
+    `SELECT s.id, s.images_json
+     FROM sous_service s JOIN famille_service f ON f.id = s.famille_id
+     WHERE f.slug = 'presse-et-medias' AND s.slug = 'magazine-reussite-insertions-et-publireportages' AND s.deleted_at IS NULL`,
+  );
+  if (subMagazine[0] && subMagazine[0].images_json.trim() === '["11111111-1111-4111-8111-111111111462"]') {
+    await tx.run('UPDATE sous_service SET images_json = $1, updated_at = $2 WHERE id = $3', [
+      '["11111111-1111-4111-8111-111111111505", "11111111-1111-4111-8111-111111111501"]',
+      now,
+      subMagazine[0].id,
+    ]);
+  }
+  // Item galerie du magazine : vraie couverture au lieu de l'image conçue.
+  await tx.run(
+    `UPDATE item_galerie SET media_id = '11111111-1111-4111-8111-111111111505', updated_at = $1
+     WHERE titre = 'Magazine Réussite — Dossier Leadership & Entrepreneuriat'
+       AND media_id = '11111111-1111-4111-8111-111111111462'`,
+    [now],
+  );
 
   // 4sexies. Galerie : les éléments du jeu initial (medias 101-106, images tronquées
   // ou génériques) affichent désormais la vraie illustration de leur service.
@@ -503,7 +680,7 @@ async function seed(tx: Db): Promise<void> {
     { titre: 'Textiles et sacs événementiels institutionnels', mediaId: '11111111-1111-4111-8111-111111111407' },
     { titre: 'Habillage mural géométrique & open-space', mediaId: '11111111-1111-4111-8111-111111111418' },
     { titre: 'Vitrophanie et lettrage vitrine d’accueil', mediaId: '11111111-1111-4111-8111-111111111413' },
-    { titre: 'Stand modulaire salon professionnel — Kaloum', mediaId: '11111111-1111-4111-8111-111111111420' },
+    { titre: 'Stand modulaire forums & séminaires — Kaloum', mediaId: '11111111-1111-4111-8111-111111111420' },
     { titre: 'Espace presse et conférences institutionnelles', mediaId: '11111111-1111-4111-8111-111111111445' },
     { titre: 'Série de roll-ups institutionnels 85x200 cm', mediaId: '11111111-1111-4111-8111-111111111446' },
     { titre: 'Panneau d’affichage rétroéclairé grand format', mediaId: '11111111-1111-4111-8111-111111111433' },
@@ -511,7 +688,7 @@ async function seed(tx: Db): Promise<void> {
     { titre: 'Signalétique intérieure & plaques de portes', mediaId: '11111111-1111-4111-8111-111111111438' },
     { titre: 'Identité papeterie : cartes, chemises et carnets', mediaId: '11111111-1111-4111-8111-111111111452' },
     { titre: 'Brochures institutionnelles dos carré collé', mediaId: '11111111-1111-4111-8111-111111111455' },
-    { titre: 'Magazine Réussite — Dossier Leadership & Entrepreneuriat', mediaId: '11111111-1111-4111-8111-111111111462' },
+    { titre: 'Magazine Réussite — Dossier Leadership & Entrepreneuriat', mediaId: '11111111-1111-4111-8111-111111111505' },
     { titre: 'Rapports annuels et bulletins institutionnels', mediaId: '11111111-1111-4111-8111-111111111463' },
   ];
   for (const remap of GALERIE_REMAPPAGE) {
@@ -687,6 +864,30 @@ async function seed(tx: Db): Promise<void> {
     }
   }
 
+  // 4nonies. Produits de la boutique : insertion unique (ON CONFLICT DO NOTHING) —
+  // une fiche modifiée depuis le tableau de bord n'est jamais réécrite au démarrage.
+  for (const produit of SEED_PRODUITS) {
+    await tx.run(
+      `INSERT INTO produit (id, slug, nom, description, famille_slug, media_id, prix_achat_gnf, prix_location_jour_gnf, vente_active, location_active, position, publie, deleted_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 1, NULL, $12, $12)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        produit.id,
+        produit.slug,
+        produit.nom,
+        produit.description,
+        produit.familleSlug,
+        produit.mediaId,
+        produit.prixAchatGnf,
+        produit.prixLocationJourGnf,
+        produit.venteActive ? 1 : 0,
+        produit.locationActive ? 1 : 0,
+        produit.position,
+        now,
+      ],
+    );
+  }
+
   // 5. Seed Pages
   const pageCount = ((await tx.one('SELECT COUNT(*) as c FROM page')) as { c: number }).c;
   if (pageCount === 0) {
@@ -731,6 +932,14 @@ async function seed(tx: Db): Promise<void> {
     await tx.run('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES ($1, $2, $3)', [
       'chatbot_config',
       JSON.stringify(DEFAULT_CHATBOT_CONFIG),
+      now,
+    ]);
+  }
+  const boutiqueExists = await tx.one('SELECT cle FROM parametre_site WHERE cle = $1', ['boutique_config']);
+  if (!boutiqueExists) {
+    await tx.run('INSERT INTO parametre_site (cle, valeur_json, updated_at) VALUES ($1, $2, $3)', [
+      'boutique_config',
+      JSON.stringify(DEFAULT_BOUTIQUE_CONFIG),
       now,
     ]);
   }

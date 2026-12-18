@@ -58,10 +58,10 @@ export function AboutPage({
     image_id?: string;
   }>) ?? [
     {
-      annee: '2010',
+      annee: '2012',
       titre: 'Création de l’Agence CONCAM à Kaloum',
       texte:
-        'Fondation de CONCAM SARL (« Communication et Press ») à Manquepas, avec l’ambition d’offrir aux entreprises guinéennes un interlocuteur unique couvrant conseil, design et production.',
+        'Fondation de CONCAM SARL, agence de communication 360°, à Manquepas, avec l’ambition d’offrir aux entreprises guinéennes un interlocuteur unique couvrant conseil, design et production.',
       image_id: '11111111-1111-4111-8111-111111111416',
     },
     {
@@ -84,7 +84,7 @@ export function AboutPage({
     nom: 'Mme Camara Kadiatou Conté',
     fonction: 'Directrice Générale — Agence CONCAM SARL',
     citation:
-      'Depuis 2010, notre conviction reste intacte : chaque organisation mérite une communication cohérente, soignée et fidèle à son ambition.',
+      'Depuis 2012, notre conviction reste intacte : chaque organisation mérite une communication cohérente, soignée et fidèle à son ambition.',
     image_id: '11111111-1111-4111-8111-111111111106',
   };
 
@@ -152,7 +152,7 @@ export function AboutPage({
         />
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
           <span className="inline-block px-3.5 py-1 rounded-sm bg-white text-[#B01E23] text-xs font-bold uppercase tracking-wider mb-4">
-            À propos · Depuis 2010
+            À propos · Depuis 2012
           </span>
           <h1
             className="font-display font-extrabold text-white tracking-tight"
@@ -162,7 +162,7 @@ export function AboutPage({
           </h1>
           <p className="mt-4 text-base sm:text-lg text-white/85 max-w-2xl mx-auto">
             {page?.hero_sous_titre ??
-              'Plus de quinze années d’excellence créative, d’impression et d’édition de presse à Conakry.'}
+              'Plus de quatorze années d’excellence créative, d’impression et d’édition à Conakry.'}
           </p>
         </div>
       </section>
@@ -176,7 +176,7 @@ export function AboutPage({
               01 · Notre parcours
             </span>
             <h2 className="mt-2 font-display text-3xl sm:text-4xl font-extrabold text-[#1A1A1A]">
-              Quinze ans d’engagement au cœur de Kaloum
+              Quatorze ans d’engagement au cœur de Kaloum
             </h2>
           </RevealOnScroll>
 

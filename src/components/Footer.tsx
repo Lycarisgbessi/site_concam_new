@@ -23,7 +23,7 @@ export function Footer({
       <div className="relative bg-[#B01E23] text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="font-display text-sm sm:text-base font-bold tracking-tight text-center sm:text-left">
-            CONCAM SARL — Communication et Press · Pour une communication bien orchestrée
+            CONCAM SARL — Agence de communication 360° · Pour une communication bien orchestrée
           </p>
           <Link
             to="/contact?intent=devis"
@@ -124,6 +124,11 @@ export function Footer({
               </Link>
             </li>
             <li>
+              <Link to="/produits" className="hover:text-white transition-colors">
+                Boutique — produits à vendre et à louer
+              </Link>
+            </li>
+            <li>
               <Link to="/galerie" className="hover:text-white transition-colors">
                 Galerie de réalisations
               </Link>
@@ -152,7 +157,7 @@ export function Footer({
             Réseaux & Contact direct
           </h3>
           <p className="text-sm text-white/75 mb-5 leading-relaxed">
-            Échangez en direct avec nos conseillers commerciaux à Kaloum pour vos projets d’impression, de marquage ou de presse.
+            Échangez en direct avec nos conseillers commerciaux à Kaloum pour vos projets d’impression et de marquage.
           </p>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/50 mb-3">
             Suivez-nous
@@ -184,7 +189,7 @@ export function Footer({
       {/* Copyright légal */}
       <div className="border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/60">
-          <p>© {new Date().getFullYear()} CONCAM SARL — Agence de Communication et Press, Kaloum, Conakry. Tous droits réservés.</p>
+          <p>© {new Date().getFullYear()} CONCAM SARL — Agence de communication 360°, Kaloum, Conakry. Tous droits réservés.</p>
           <div className="flex items-center gap-4">
             <Link to="/mentions-legales" className="hover:text-white">
               Mentions légales

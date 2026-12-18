@@ -4,6 +4,7 @@ import { ArrowRight, ChevronRight } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { DotGridTexture, ResilientImage } from '../components/ConcamMotifs';
 import { RevealOnScroll } from '../components/MotionPrimitives';
+import { MagazineCoversCarousel } from '../components/MagazineCoversCarousel';
 import {
   HeroCarouselBackground,
   resolveSlidesFromIds,
@@ -229,6 +230,136 @@ export function ServiceFamilyPage({
           </div>
         </div>
       </section>
+
+      {/* Édition & partenaires médias — uniquement pour la famille presse-et-medias */}
+      {family.slug === 'presse-et-medias' && <SectionEditionPartenaires />}
     </div>
+  );
+}
+
+/**
+ * Section dédiée à la famille Presse et médias : le magazine Réussite (couvertures
+ * réelles en rotation, renvoi vers reussitemagazine.info) et le partenaire média
+ * INFOSPRO.net (l'information de Guinée, régie publicitaire).
+ */
+function SectionEditionPartenaires() {
+  return (
+    <section className="bg-white py-16 border-t border-black/8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <RevealOnScroll className="max-w-2xl mb-10">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#B01E23]">
+            Édition & partenaires médias
+          </span>
+          <h2 className="mt-2 font-display text-3xl font-extrabold text-[#1A1A1A]">
+            Deux vitrines médiatiques au service de votre visibilité
+          </h2>
+          <p className="mt-3 text-sm sm:text-base text-[#1A1A1A]/75 leading-relaxed">
+            L’Agence CONCAM édite son propre magazine et s’appuie sur des médias de référence pour
+            donner de l’écho à vos annonces, publi-reportages et couvertures d’événements.
+          </p>
+        </RevealOnScroll>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          {/* Magazine Réussite */}
+          <RevealOnScroll className="rounded-2xl bg-[#1A1A1A] text-white overflow-hidden grid grid-cols-1 sm:grid-cols-2 items-stretch">
+            <div className="p-7 sm:p-8 flex flex-col justify-between order-2 sm:order-1">
+              <div>
+                <span className="inline-block px-3 py-1 rounded-sm bg-[#B01E23] text-white text-[11px] font-bold uppercase tracking-wider mb-4">
+                  Notre édition
+                </span>
+                <h3 className="font-display text-2xl font-extrabold text-white">Magazine Réussite</h3>
+                <p className="mt-3 text-sm text-white/80 leading-relaxed">
+                  Le trimestriel des décideurs africains, fondé en octobre 2016 par l’Agence CONCAM.
+                  Chaque numéro met en lumière l’entreprenariat, l’excellence et le leadership des
+                  Guinéens : portraits de bâtisseurs, analyses économiques et interviews exclusives.
+                </p>
+                <p className="mt-3 text-sm text-white/75 leading-relaxed">
+                  Insérez vos encarts publicitaires et publi-reportages au cœur d’un contenu lu par
+                  les dirigeants et institutions.
+                </p>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <a
+                  href="https://reussitemagazine.info/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold bg-[#B01E23] hover:bg-[#7A1A1E] text-white rounded-md transition-colors"
+                >
+                  Visiter reussitemagazine.info
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </a>
+                <Link
+                  to="/a-propos#magazine"
+                  className="inline-flex items-center px-5 py-2.5 text-xs font-bold text-white border border-white/30 hover:bg-white/10 rounded-md transition-colors"
+                >
+                  Notre histoire éditoriale
+                </Link>
+              </div>
+            </div>
+            <div className="p-6 flex items-center justify-center order-1 sm:order-2">
+              <MagazineCoversCarousel className="w-full max-w-[220px]" />
+            </div>
+          </RevealOnScroll>
+
+          {/* INFOSPRO.net */}
+          <RevealOnScroll
+            delay={0.08}
+            className="rounded-2xl bg-[#F4F3F3] border border-black/10 overflow-hidden flex flex-col"
+          >
+            <div className="bg-[#1878C0] text-white px-7 py-5 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-2xl font-extrabold">INFOSPRO.net</h3>
+                <p className="text-xs font-semibold text-white/85 mt-0.5">
+                  L’information de Guinée — « Le réflex info en continu »
+                </p>
+              </div>
+              <span className="rounded bg-white/15 border border-white/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap">
+                Partenaire média
+              </span>
+            </div>
+            <div className="p-7 sm:p-8 flex-1 flex flex-col justify-between">
+              <div>
+                <p className="text-sm text-[#1A1A1A]/80 leading-relaxed">
+                  Média numérique indépendant guinéen, INFOSPRO couvre en continu la politique,
+                  l’économie, la société et la culture. Ses rubriques Politique, Économie,
+                  International, Sport et Culture touchent chaque mois un lectorat large et engagé.
+                </p>
+                <ul className="mt-4 space-y-1.5 text-sm text-[#1A1A1A]/75">
+                  <li className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#B01E23] shrink-0" aria-hidden="true" />
+                    Bannières et habillages publicitaires sur infospro.net
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#B01E23] shrink-0" aria-hidden="true" />
+                    Publi-reportages et articles sponsorisés rédigés par la rédaction
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#B01E23] shrink-0" aria-hidden="true" />
+                    Relais de vos communiqués et couverture de vos temps forts
+                  </li>
+                </ul>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <a
+                  href="https://infospro.net/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-bold bg-[#1878C0] hover:bg-[#135f99] text-white rounded-md transition-colors"
+                >
+                  Visiter infospro.net
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </a>
+                <Link
+                  to="/contact?famille=presse-et-medias&sujet=Demande%20de%20campagne%20média%20(INFOSPRO%20ou%20Magazine%20Réussite)"
+                  className="inline-flex items-center px-5 py-2.5 text-xs font-bold text-[#1A1A1A] bg-white border border-black/15 hover:border-[#B01E23] rounded-md transition-colors"
+                >
+                  Réserver une campagne média
+                </Link>
+              </div>
+            </div>
+          </RevealOnScroll>
+        </div>
+      </div>
+    </section>
   );
 }

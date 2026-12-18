@@ -50,7 +50,7 @@ const SERVICES_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'srv-6',
     url: '/src/assets/photos/service-magazine-reussite-insertions-et-publireportages.jpg',
-    alt: 'Presse, édition et magazine Réussite CONCAM',
+    alt: 'Magazine Réussite et édition CONCAM',
     type: 'image',
   },
 ];

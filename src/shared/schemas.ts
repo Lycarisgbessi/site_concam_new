@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const POLE_VALUES = ['Création et Design', 'Marquage et Impression'] as const;
 export const MESSAGE_STATUTS = ['nouveau', 'lu', 'traite', 'archive'] as const;
 export const USER_ROLES = ['admin', 'editeur'] as const;
+export const COMMANDE_STATUTS = ['nouvelle', 'confirmee', 'livree', 'annulee'] as const;
 
 export const contactFormSchema = z.object({
   nom: z.string().trim().min(2, 'Veuillez saisir votre nom complet (2 caractères minimum).').max(120),
@@ -207,4 +208,69 @@ export const chatbotConfigSchema = z.object({
   qas: z.array(chatbotQaItemSchema).max(100),
 });
 
+export const produitInputSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(2, 'Le slug doit contenir au moins 2 caractères.')
+    .max(120)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug invalide : minuscules, chiffres et tirets uniquement.'),
+  nom: z.string().trim().min(2, 'Nom du produit requis (2 caractères minimum).').max(160),
+  description: z.string().trim().max(2000).optional().default(''),
+  famille_slug: z.string().trim().max(80).optional().default(''),
+  media_id: z.string().uuid('Identifiant de média invalide.').nullable().optional(),
+  prix_achat_gnf: z.number().int('Le prix d’achat doit être un entier.').min(0).max(999_999_999_999).nullable().optional(),
+  prix_location_jour_gnf: z.number().int('Le tarif de location doit être un entier.').min(0).max(999_999_999_999).nullable().optional(),
+  vente_active: z.boolean().optional(),
+  location_active: z.boolean().optional(),
+  position: z.number().int().min(0).optional(),
+  publie: z.boolean().optional(),
+});
 
+export const commandeSchema = z
+  .object({
+    type: z.enum(['achat', 'location']),
+    produit_id: z.string().uuid('Produit introuvable.'),
+    quantite: z.number().int('La quantité doit être un entier.').min(1, 'Quantité minimum : 1.').max(999).optional(),
+    jours: z.number().int('La durée doit être un nombre entier de jours.').min(1, 'Durée minimum : 1 jour.').max(90, 'Durée maximum : 90 jours.').optional(),
+    zone_livraison: z.string().trim().min(2, 'Veuillez choisir une zone de livraison.').max(120),
+    adresse_livraison: z
+      .string()
+      .trim()
+      .min(5, 'Veuillez indiquer l’adresse de livraison (5 caractères minimum).')
+      .max(300),
+    nom_client: z.string().trim().min(2, 'Veuillez saisir votre nom complet.').max(120),
+    telephone: z.string().trim().min(8, 'Veuillez saisir un numéro de téléphone valide.').max(40),
+    courriel: z.string().trim().email('Veuillez saisir une adresse courriel valide.').max(180),
+    organisation: z.string().trim().max(160).optional().default(''),
+    note: z.string().trim().max(1000).optional().default(''),
+  })
+  .superRefine((d, ctx) => {
+    if (d.type === 'achat' && d.quantite === undefined) {
+      ctx.addIssue({ code: 'custom', message: 'Indiquez la quantité souhaitée.', path: ['quantite'] });
+    }
+    if (d.type === 'location' && d.jours === undefined) {
+      ctx.addIssue({ code: 'custom', message: 'Indiquez la durée de location en jours.', path: ['jours'] });
+    }
+    if (d.type === 'achat' && d.jours !== undefined) {
+      ctx.addIssue({ code: 'custom', message: 'La durée de location ne s’applique pas à un achat.', path: ['jours'] });
+    }
+    if (d.type === 'location' && d.quantite !== undefined) {
+      ctx.addIssue({ code: 'custom', message: 'La quantité ne s’applique pas à une location.', path: ['quantite'] });
+    }
+  });
+
+export const zoneLivraisonSchema = z.object({
+  nom: z.string().trim().min(2, 'Nom de zone requis.').max(120),
+  tarif_gnf: z.number().int('Le tarif doit être un entier.').min(0).max(999_999_999_999),
+});
+
+export const boutiqueConfigSchema = z.object({
+  actif: z.boolean(),
+  devise: z.string().trim().min(1).max(10),
+  zones_livraison: z.array(zoneLivraisonSchema).min(1, 'Au moins une zone de livraison est requise.').max(20),
+});
+
+export const commandeStatutSchema = z.object({
+  statut: z.enum(COMMANDE_STATUTS, { message: 'Statut de commande invalide.' }),
+});

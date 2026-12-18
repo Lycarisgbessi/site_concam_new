@@ -105,7 +105,7 @@ const DEFAULT_SERVICES_DOCK: PortraitFlankSlotConfig = {
       id: 'pv-2',
       media_id: '11111111-1111-4111-8111-111111111203',
       titre: 'Marquage & Magazine Réussite',
-      sous_titre: 'Objets publicitaires, textiles brodés et presse',
+      sous_titre: 'Objets publicitaires, textiles brodés et édition',
     },
   ],
 };
@@ -182,10 +182,10 @@ export function HomePage({
     label: string;
     pad?: number;
   }>) ?? [
-    { valeur: 2010, prefixe: '', suffixe: '', label: 'Année de création à Kaloum' },
+    { valeur: 2012, prefixe: '', suffixe: '', label: 'Création de l’agence à Kaloum' },
     { valeur: 7, prefixe: '', suffixe: '', label: 'Familles de services', pad: 2 },
-    { valeur: 68, prefixe: '', suffixe: '', label: 'Solutions sur mesure' },
-    { valeur: 2016, prefixe: '', suffixe: '', label: 'Magazine Réussite' },
+    { valeur: 360, prefixe: '', suffixe: '°', label: 'Approche 360°' },
+    { valeur: 2016, prefixe: '', suffixe: '', label: 'Démarrage des activités' },
   ];
 
   const deuxPoles = (contenu.deux_poles as Record<string, string>) ?? {
@@ -194,7 +194,7 @@ export function HomePage({
       'De la création graphique à la production industrielle, toute la chaîne de valeur sous un même toit.',
     creation_titre: 'Création et Design',
     creation_texte:
-      'Conseil stratégique, identité visuelle, décoration numérique, signalétique architecturale et édition de presse à travers le magazine Réussite.',
+      'Conseil stratégique, identité visuelle, décoration numérique, signalétique architecturale et l’édition du magazine Réussite.',
     creation_image_id: '11111111-1111-4111-8111-111111111412',
     marquage_titre: 'Marquage et Impression',
     marquage_texte:
@@ -203,7 +203,7 @@ export function HomePage({
   };
 
   const magazine = (contenu.magazine_reussite as Record<string, string>) ?? {
-    badge: 'Presse & Édition',
+    badge: 'Édition',
     titre: 'Magazine Réussite',
     sous_titre: 'Le journal de l’entreprenariat, de l’excellence et du leadership des Guinéens.',
     texte:
@@ -299,7 +299,7 @@ export function HomePage({
             </svg>
             <span>
               {(contenu.hero_sur_titre as string) ??
-                'Agence de Communication & Press · Kaloum, Conakry · Depuis 2010'}
+                'Agence de communication 360° · Kaloum, Conakry · Depuis 2012'}
             </span>
           </div>
 
