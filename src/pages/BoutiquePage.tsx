@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowRight, Minus, Plus, ShoppingBag, Store, Truck, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Minus,
+  Plus,
+  RotateCcw,
+  Search,
+  ShoppingBag,
+  Store,
+  Truck,
+  X,
+} from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { commandeSchema } from '../shared/schemas';
 import { prixUnitaireAchat, prixAchatDepart } from '../shared/utils';
@@ -8,12 +18,27 @@ import { RevealOnScroll } from '../components/MotionPrimitives';
 import type { BoutiqueConfig, Produit } from '../types';
 
 type ModeCommande = 'achat' | 'location';
-type FiltreBoutique = 'tous' | 'vente' | 'location';
+type ModeFiltre = 'tous' | 'vente' | 'location';
+type PrixFiltre = 'tous' | 'moins-100k' | '100k-500k' | '500k-2m' | 'plus-2m';
+type Tri = 'position' | 'prix-asc' | 'prix-desc' | 'nom';
 
 /** Formats a price in Guinean francs: "1 850 000 GNF". */
 function formatGnf(montant: number): string {
   return `${new Intl.NumberFormat('fr-FR').format(montant)} GNF`;
 }
+
+const NOMS_FAMILLES: Record<string, string> = {
+  'conseil-en-communication': 'Conseil en communication',
+  'objets-publicitaires': 'Objets publicitaires',
+  'impression-papier': 'Impression papier',
+  'salon-et-evenementiel': 'Forums, séminaires et événementiel',
+  'presentoirs-et-affichage': 'Présentoirs et affichage',
+  'decoration-numerique': 'Décoration numérique',
+  'presse-et-medias': 'Presse et médias',
+  'signaletique-entreprise': 'Signalétique d’entreprise',
+  'creation-contenu-audiovisuel': 'Création de contenu audiovisuel',
+  'services-digitaux': 'Services digitaux',
+};
 
 interface ConfirmationCommande {
   reference: string;
@@ -23,11 +48,16 @@ interface ConfirmationCommande {
   mode: ModeCommande;
 }
 
-export function ProduitsPage() {
+export function BoutiquePage() {
   const [produits, setProduits] = useState<Produit[]>([]);
   const [config, setConfig] = useState<BoutiqueConfig | null>(null);
   const [loading, setLoading] = useState(true);
-  const [filtre, setFiltre] = useState<FiltreBoutique>('tous');
+  const [filtreMode, setFiltreMode] = useState<ModeFiltre>('tous');
+  const [filtreFamille, setFiltreFamille] = useState('toutes');
+  const [filtrePrix, setFiltrePrix] = useState<PrixFiltre>('tous');
+  const [filtreDispo, setFiltreDispo] = useState(false);
+  const [recherche, setRecherche] = useState('');
+  const [tri, setTri] = useState<Tri>('position');
 
   // État du panneau de commande (un seul produit à la fois : la confirmation
   // se fait auprès d'un conseiller, pas de panier électronique).
@@ -47,7 +77,7 @@ export function ProduitsPage() {
   const [confirmation, setConfirmation] = useState<ConfirmationCommande | null>(null);
 
   useEffect(() => {
-    document.title = 'Produits à vendre et à louer — Agence CONCAM | Conakry';
+    document.title = 'Notre boutique — produits à vendre et à louer | Agence CONCAM';
     apiFetch<{ produits: Produit[]; config: BoutiqueConfig }>('/api/produits')
       .then((res) => {
         setProduits(res.produits ?? []);
@@ -59,11 +89,63 @@ export function ProduitsPage() {
 
   const zonesLivraison = config?.zones_livraison ?? [];
 
-  const produitsAffiches = useMemo(() => {
-    if (filtre === 'vente') return produits.filter((p) => p.vente_active);
-    if (filtre === 'location') return produits.filter((p) => p.location_active);
-    return produits;
-  }, [produits, filtre]);
+  /** Prix de référence du produit : départ d'achat, sinon tarif journalier. */
+  const prixReference = (produit: Produit): number | null =>
+    prixAchatDepart(produit) ?? produit.prix_location_jour_gnf;
+
+  const famillesDisponibles = useMemo(() => {
+    const slugs = new Set(produits.map((p) => p.famille_slug).filter(Boolean));
+    return [...slugs].sort();
+  }, [produits]);
+
+  const produitsFiltres = useMemo(() => {
+    const q = recherche.trim().toLowerCase();
+    let liste = produits.filter((p) => {
+      if (filtreMode === 'vente' && !p.vente_active) return false;
+      if (filtreMode === 'location' && !p.location_active) return false;
+      if (filtreFamille !== 'toutes' && p.famille_slug !== filtreFamille) return false;
+      if (filtreDispo && !p.disponible) return false;
+      if (q && !(`${p.nom} ${p.description}`.toLowerCase().includes(q))) return false;
+      if (filtrePrix !== 'tous') {
+        const prix = prixReference(p);
+        if (prix === null) return false;
+        if (filtrePrix === 'moins-100k' && prix >= 100000) return false;
+        if (filtrePrix === '100k-500k' && (prix < 100000 || prix > 500000)) return false;
+        if (filtrePrix === '500k-2m' && (prix < 500000 || prix > 2000000)) return false;
+        if (filtrePrix === 'plus-2m' && prix <= 2000000) return false;
+      }
+      return true;
+    });
+    if (tri === 'prix-asc') {
+      liste = [...liste].sort(
+        (a, b) => (prixReference(a) ?? Number.MAX_SAFE_INTEGER) - (prixReference(b) ?? Number.MAX_SAFE_INTEGER),
+      );
+    } else if (tri === 'prix-desc') {
+      liste = [...liste].sort(
+        (a, b) => (prixReference(b) ?? -1) - (prixReference(a) ?? -1),
+      );
+    } else if (tri === 'nom') {
+      liste = [...liste].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    }
+    return liste;
+  }, [produits, filtreMode, filtreFamille, filtrePrix, filtreDispo, recherche, tri]);
+
+  const filtresActifs =
+    filtreMode !== 'tous' ||
+    filtreFamille !== 'toutes' ||
+    filtrePrix !== 'tous' ||
+    filtreDispo ||
+    recherche.trim() !== '' ||
+    tri !== 'position';
+
+  const reinitialiserFiltres = () => {
+    setFiltreMode('tous');
+    setFiltreFamille('toutes');
+    setFiltrePrix('tous');
+    setFiltreDispo(false);
+    setRecherche('');
+    setTri('position');
+  };
 
   const produitActif = produitCommande;
   const prixUnitaire = produitActif
@@ -145,7 +227,7 @@ export function ProduitsPage() {
     }
   };
 
-  const chipsFiltre: Array<{ id: FiltreBoutique; label: string; compte: number }> = [
+  const chipsMode: Array<{ id: ModeFiltre; label: string; compte: number }> = [
     { id: 'tous', label: 'Tous les produits', compte: produits.length },
     { id: 'vente', label: 'À vendre', compte: produits.filter((p) => p.vente_active).length },
     { id: 'location', label: 'À louer (journalier)', compte: produits.filter((p) => p.location_active).length },
@@ -164,8 +246,11 @@ export function ProduitsPage() {
             className="font-display font-extrabold text-white tracking-tight"
             style={{ fontSize: 'clamp(1.9rem, 3.6vw, 3rem)' }}
           >
-            Produits à vendre et à louer
+            Notre boutique
           </h1>
+          <p className="mt-2 font-display text-lg sm:text-xl font-semibold text-white/90">
+            Produits à vendre et à louer
+          </p>
           <p className="mt-3 text-sm sm:text-base text-white/85 max-w-3xl leading-relaxed">
             Le matériel de communication CONCAM est disponible à l’achat ou en location journalière :
             roll-ups, oriflammes, barnums, comptoirs, photocalls, stands et objets publicitaires.
@@ -186,23 +271,96 @@ export function ProduitsPage() {
         </div>
       </section>
 
-      {/* Filtres */}
-      <section className="bg-[#F4F3F3] border-b border-black/8 py-5 sticky top-16 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer les produits">
-          {chipsFiltre.map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              onClick={() => setFiltre(chip.id)}
-              className={`px-4 py-2 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
-                filtre === chip.id
-                  ? 'bg-[#B01E23] text-white border-[#B01E23]'
-                  : 'bg-white text-[#1A1A1A] border-black/10 hover:border-[#B01E23]'
-              }`}
+      {/* Filtres professionnels épinglés */}
+      <section className="bg-[#F4F3F3]/95 backdrop-blur-sm border-b border-black/8 sticky top-16 z-30 shadow-[0_6px_18px_-12px_rgba(26,26,26,0.25)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label className="relative flex-1 min-w-[220px]">
+              <Search className="w-4 h-4 text-[#1A1A1A]/45 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" strokeWidth={1.5} />
+              <input
+                type="search"
+                value={recherche}
+                onChange={(e) => setRecherche(e.target.value)}
+                placeholder="Rechercher un produit (nom, description)…"
+                aria-label="Rechercher un produit"
+                className="w-full rounded-md border border-black/15 pl-9 pr-3 py-2.5 text-sm bg-white focus-visible:outline-2 focus-visible:outline-[#B01E23]"
+              />
+            </label>
+            <select
+              value={filtreFamille}
+              onChange={(e) => setFiltreFamille(e.target.value)}
+              aria-label="Filtrer par famille de services"
+              className="rounded-md border border-black/15 px-3 py-2.5 text-sm bg-white focus-visible:outline-2 focus-visible:outline-[#B01E23]"
             >
-              {chip.label} <span className="tabular-nums opacity-70">({chip.compte})</span>
-            </button>
-          ))}
+              <option value="toutes">Toutes les familles</option>
+              {famillesDisponibles.map((slug) => (
+                <option key={slug} value={slug}>
+                  {NOMS_FAMILLES[slug] ?? slug}
+                </option>
+              ))}
+            </select>
+            <select
+              value={filtrePrix}
+              onChange={(e) => setFiltrePrix(e.target.value as PrixFiltre)}
+              aria-label="Filtrer par prix"
+              className="rounded-md border border-black/15 px-3 py-2.5 text-sm bg-white focus-visible:outline-2 focus-visible:outline-[#B01E23]"
+            >
+              <option value="tous">Tous les prix</option>
+              <option value="moins-100k">Moins de 100 000 GNF</option>
+              <option value="100k-500k">100 000 – 500 000 GNF</option>
+              <option value="500k-2m">500 000 – 2 000 000 GNF</option>
+              <option value="plus-2m">Plus de 2 000 000 GNF</option>
+            </select>
+            <select
+              value={tri}
+              onChange={(e) => setTri(e.target.value as Tri)}
+              aria-label="Trier les produits"
+              className="rounded-md border border-black/15 px-3 py-2.5 text-sm bg-white focus-visible:outline-2 focus-visible:outline-[#B01E23]"
+            >
+              <option value="position">Trier : sélection de l’agence</option>
+              <option value="prix-asc">Trier : prix croissant</option>
+              <option value="prix-desc">Trier : prix décroissant</option>
+              <option value="nom">Trier : nom (A → Z)</option>
+            </select>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {chipsMode.map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setFiltreMode(chip.id)}
+                className={`px-4 py-2 rounded-md text-xs font-semibold border transition-colors cursor-pointer tabular-nums ${
+                  filtreMode === chip.id
+                    ? 'bg-[#B01E23] text-white border-[#B01E23]'
+                    : 'bg-white text-[#1A1A1A] border-black/10 hover:border-[#B01E23]'
+                }`}
+              >
+                {chip.label} ({chip.compte})
+              </button>
+            ))}
+            <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold bg-white border border-black/10 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={filtreDispo}
+                onChange={(e) => setFiltreDispo(e.target.checked)}
+                className="w-4 h-4 accent-[#B01E23]"
+              />
+              Disponibles seulement
+            </label>
+            {filtresActifs && (
+              <button
+                type="button"
+                onClick={reinitialiserFiltres}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-semibold text-[#1A1A1A] bg-white border border-black/10 hover:border-[#B01E23] transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Réinitialiser
+              </button>
+            )}
+            <span className="ml-auto text-xs font-semibold text-[#1A1A1A]/60 tabular-nums">
+              {produitsFiltres.length} produit{produitsFiltres.length > 1 ? 's' : ''}
+            </span>
+          </div>
         </div>
       </section>
 
@@ -221,15 +379,15 @@ export function ProduitsPage() {
                 </div>
               ))}
             </div>
-          ) : produitsAffiches.length === 0 ? (
+          ) : produitsFiltres.length === 0 ? (
             <div className="text-center py-16 rounded-2xl bg-[#F4F3F3] border border-black/8">
-              <ShoppingBag className="w-10 h-10 text-[#1A1A1A]/30 mx-auto mb-3" strokeWidth={1.5} />
+              <Search className="w-10 h-10 text-[#1A1A1A]/30 mx-auto mb-3" strokeWidth={1.5} />
               <p className="font-display text-lg font-bold text-[#1A1A1A]">
-                Aucun produit dans cette catégorie pour le moment
+                Aucun produit ne correspond à votre recherche
               </p>
               <button
                 type="button"
-                onClick={() => setFiltre('tous')}
+                onClick={reinitialiserFiltres}
                 className="mt-4 px-5 py-2.5 text-sm font-semibold text-white bg-[#B01E23] rounded-md cursor-pointer"
               >
                 Afficher toute la boutique
@@ -237,7 +395,7 @@ export function ProduitsPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {produitsAffiches.map((produit, idx) => (
+              {produitsFiltres.map((produit, idx) => (
                 <RevealOnScroll
                   key={produit.id}
                   delay={(idx % 3) * 0.05}

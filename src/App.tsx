@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { apiFetch } from './lib/api';
 import { suivreVisite } from './lib/visites';
 import { Header } from './components/Header';
@@ -15,7 +15,7 @@ const ServicesIndexPage = lazy(() => import('./pages/ServicesIndexPage').then((m
 const ServiceFamilyPage = lazy(() => import('./pages/ServiceFamilyPage').then((m) => ({ default: m.ServiceFamilyPage })));
 const SubServiceDetailPage = lazy(() => import('./pages/SubServiceDetailPage').then((m) => ({ default: m.SubServiceDetailPage })));
 const GalleryPage = lazy(() => import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage })));
-const ProduitsPage = lazy(() => import('./pages/ProduitsPage').then((m) => ({ default: m.ProduitsPage })));
+const BoutiquePage = lazy(() => import('./pages/BoutiquePage').then((m) => ({ default: m.BoutiquePage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
 const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
@@ -112,7 +112,7 @@ export default function App() {
       void import('./pages/SubServiceDetailPage');
       void import('./pages/GalleryPage');
       void import('./pages/ContactPage');
-      void import('./pages/ProduitsPage');
+      void import('./pages/BoutiquePage');
       void import('./pages/AboutPage');
       void import('./pages/LegalPage');
       void import('./pages/NotFoundPage');
@@ -180,7 +180,8 @@ export default function App() {
                     />
                   }
                 />
-                <Route path="/produits" element={<ProduitsPage />} />
+                <Route path="/boutique" element={<BoutiquePage />} />
+                <Route path="/produits" element={<Navigate to="/boutique" replace />} />
                 <Route
                   path="/galerie"
                   element={<GalleryPage vitrine={vitrine} vitrineMediaMap={vitrineMediaMap} />}

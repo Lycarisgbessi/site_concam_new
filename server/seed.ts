@@ -475,6 +475,52 @@ async function seed(tx: Db): Promise<void> {
       }
     }
 
+    if (pageRow.slug === 'accueil' && !contenu.quatre_poles) {
+      // Deux pôles → quatre pôles : regroupement demandé avec l'arrivée des
+      // nouvelles familles (conseil, audiovisuel, digital).
+      contenu.quatre_poles = {
+        titre: 'Quatre pôles d’expertise complémentaires',
+        sous_titre:
+          'Conseil, production, événementiel et technologies : toute la chaîne de valeur de la communication sous un même toit, à Kaloum.',
+        poles: [
+          {
+            titre: 'Conseil & Médias',
+            texte:
+              'La stratégie avant tout : plans et campagnes de communication, gestion de l’image des personnalités et des produits, et un magazine qui porte la voix des décideurs africains.',
+            image: '/src/assets/photos/service-conseil-en-communication.jpg',
+            familles: 'Conseil en communication · Presse et médias',
+            lien: '/services/conseil-en-communication',
+          },
+          {
+            titre: 'Impression & Objets publicitaires',
+            texte:
+              'Impression numérique et offset haute fidélité, papeterie et objets fournis vierges ou marqués : vos supports produits au cœur de Kaloum, du BAT à la livraison.',
+            image: '/src/assets/photos/service-carnets-autocopiants.jpg',
+            familles: 'Impression papier · Objets publicitaires',
+            lien: '/services/impression-papier',
+          },
+          {
+            titre: 'Événementiel, Affichage & Signalétique',
+            texte:
+              'Forums et séminaires, présentoirs de tout type, enseignes LED et signalétique : structures conçues, fabriquées et posées par nos équipes techniques.',
+            image: '/src/assets/photos/service-stands-modulaires-et-parapluies.jpg',
+            familles: 'Forums, séminaires · Présentoirs · Signalétique d’entreprise',
+            lien: '/services/salon-et-evenementiel',
+          },
+          {
+            titre: 'Création visuelle & Digital',
+            texte:
+              'Décoration numérique, production audiovisuelle, sites web et logiciels sur mesure : la création et la technologie au service de votre image.',
+            image: '/src/assets/photos/service-services-digitaux.jpg',
+            familles: 'Décoration numérique · Contenu audiovisuel · Services digitaux',
+            lien: '/services/services-digitaux',
+          },
+        ],
+      };
+      delete contenu.deux_poles;
+      modifie = true;
+    }
+
     if (pageRow.slug === 'a-propos') {
       const frise = contenu.frise_histoire as Array<Record<string, unknown>> | undefined;
       if (Array.isArray(frise)) {
@@ -597,13 +643,24 @@ async function seed(tx: Db): Promise<void> {
       const info = JSON.parse(contactInfoRows[0].valeur_json) as {
         adresse?: string;
         repere_carte?: string;
+        latitude?: number;
+        longitude?: number;
       };
       if (typeof info.adresse === 'string' && info.adresse.includes('Manquepas')) {
         info.adresse = 'Carrefour Mvan, Commune de Kaloum, Conakry — République de Guinée';
         contactInfoModifie = true;
       }
-      if (typeof info.repere_carte === 'string' && info.repere_carte.includes('Manquepas')) {
-        info.repere_carte = 'Au carrefour Mvan (côté goudron), Kaloum, Conakry';
+      if (
+        typeof info.repere_carte === 'string' &&
+        info.repere_carte.includes('carrefour Mvan') &&
+        !info.repere_carte.includes('Plus Code')
+      ) {
+        info.repere_carte = 'Au carrefour Mvan (côté goudron), Kaloum — Plus Code G75Q+GM';
+        contactInfoModifie = true;
+      }
+      if (info.latitude === 9.509167 && info.longitude === -13.712222) {
+        info.latitude = 9.50881;
+        info.longitude = -13.711074;
         contactInfoModifie = true;
       }
       if (contactInfoModifie) {

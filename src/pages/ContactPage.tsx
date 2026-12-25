@@ -484,7 +484,7 @@ export function ContactPage({
               </div>
             </div>
 
-            {/* Plan d'accès intégré Kaloum / Carrefour Mvan */}
+            {/* Plan d'accès intégré Kaloum / Carrefour Mvan — Google Maps */}
             <div className="bg-white rounded-2xl border border-black/10 overflow-hidden">
               <div className="p-5 border-b border-black/8 flex items-center justify-between gap-2">
                 <div>
@@ -492,11 +492,11 @@ export function ContactPage({
                     Plan d’accès — Carrefour Mvan, Kaloum
                   </h3>
                   <p className="text-xs text-[#1A1A1A]/65">
-                    {contact?.repere_carte ?? 'Au carrefour Mvan, Kaloum — Conakry'}
+                    {contact?.repere_carte ?? 'Au carrefour Mvan (côté goudron), Kaloum — Plus Code G75Q+GM'}
                   </p>
                 </div>
                 <a
-                  href={`https://www.openstreetmap.org/?mlat=${contact?.latitude ?? 9.509167}&mlon=${contact?.longitude ?? -13.712222}#map=17/${contact?.latitude ?? 9.509167}/${contact?.longitude ?? -13.712222}`}
+                  href="https://maps.app.goo.gl/71ujDoAUxM24iLc39"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs font-semibold text-[#B01E23] hover:underline whitespace-nowrap"
@@ -504,22 +504,21 @@ export function ContactPage({
                   Itinéraire
                 </a>
               </div>
-              <div className="relative h-56 bg-[#F4F3F3] flex flex-col items-center justify-center p-6 text-center">
-                <svg viewBox="0 0 400 200" className="absolute inset-0 w-full h-full opacity-40" aria-hidden="true">
-                  <path d="M0 40 L400 75 M0 120 L400 110 M80 0 L110 200 M260 0 L240 200" stroke="#1A1A1A" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
-                  <rect x="145" y="75" width="90" height="45" rx="6" fill="#FFFFFF" stroke="#1A1A1A" strokeOpacity="0.25" />
-                </svg>
-                <div className="relative z-10 flex flex-col items-center">
-                  <div className="w-11 h-11 rounded-full bg-[#B01E23] text-white flex items-center justify-center shadow-lg mb-2">
-                    <MapPin className="w-5 h-5" />
-                  </div>
-                  <p className="font-display text-sm font-bold text-[#1A1A1A]">
-                    CONCAM SARL · Carrefour Mvan
-                  </p>
-                  <p className="text-xs text-[#1A1A1A]/70 mt-0.5 tabular-nums">
-                    Kaloum, Conakry · {contact?.latitude?.toFixed(4) ?? '9.5092'}° N, {contact?.longitude?.toFixed(4) ?? '-13.7122'}° O
-                  </p>
-                </div>
+              <iframe
+                title="Localisation de l'Agence CONCAM — Carrefour Mvan, Kaloum, Conakry"
+                src={`https://www.google.com/maps?q=${contact?.latitude ?? 9.50881},${contact?.longitude ?? -13.711074}&hl=fr&z=16&output=embed`}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="w-full h-64 border-0 block"
+                allowFullScreen
+              />
+              <div className="px-5 py-3 border-t border-black/8 flex items-center justify-between gap-2 bg-[#F4F3F3]">
+                <p className="font-display text-sm font-bold text-[#1A1A1A]">
+                  CONCAM SARL · Carrefour Mvan
+                </p>
+                <p className="text-xs text-[#1A1A1A]/70 tabular-nums">
+                  Plus Code G75Q+GM · Kaloum, Conakry
+                </p>
               </div>
             </div>
           </aside>

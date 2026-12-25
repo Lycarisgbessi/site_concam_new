@@ -137,14 +137,14 @@ export function Header({ families }: { families: FamilleService[] }) {
             </div>
 
             <Link
-              to="/produits"
+              to="/boutique"
               className={`whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors ${
-                isActive('/produits')
+                isActive('/boutique')
                   ? 'border-white text-white font-semibold'
                   : 'border-transparent hover:text-white/80'
               }`}
             >
-              Produits
+              Boutique
             </Link>
 
             <Link
@@ -326,11 +326,11 @@ export function Header({ families }: { families: FamilleService[] }) {
                 </div>
               </div>
               <Link
-                to="/produits"
+                to="/boutique"
                 onClick={() => setMobileOpen(false)}
                 className="font-display text-2xl font-bold text-[#1A1A1A] hover:text-[#B01E23]"
               >
-                Produits
+                Boutique
               </Link>
               <Link
                 to="/galerie"

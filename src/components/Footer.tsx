@@ -124,7 +124,7 @@ export function Footer({
               </Link>
             </li>
             <li>
-              <Link to="/produits" className="hover:text-white transition-colors">
+              <Link to="/boutique" className="hover:text-white transition-colors">
                 Boutique — produits à vendre et à louer
               </Link>
             </li>

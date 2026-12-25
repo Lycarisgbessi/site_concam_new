@@ -2435,9 +2435,9 @@ export const OFFICIAL_CONTACT_SETTINGS = {
   tiktok_url: '',
   linkedin_url: '',
   whatsapp_numero: '+224622857035',
-  latitude: 9.509167,
-  longitude: -13.712222,
-  repere_carte: 'Au carrefour Mvan (côté goudron), Kaloum, Conakry',
+  latitude: 9.50881,
+  longitude: -13.711074,
+  repere_carte: 'Au carrefour Mvan (côté goudron), Kaloum — Plus Code G75Q+GM',
 };
 
 export const SEED_PAGES = [
@@ -2458,17 +2458,44 @@ export const SEED_PAGES = [
         { valeur: 360, prefixe: '', suffixe: '°', label: 'Approche 360°' },
         { valeur: 2016, prefixe: '', suffixe: '', label: 'Démarrage des activités' },
       ],
-      deux_poles: {
-        titre: 'Deux pôles d’expertise complémentaires',
-        sous_titre: 'De la création graphique à la production industrielle, toute la chaîne de valeur sous un même toit.',
-        creation_titre: 'Création et Design',
-        creation_texte:
-          'Conseil stratégique, identité visuelle, décoration numérique, signalétique architecturale et l’édition du magazine Réussite.',
-        creation_image_id: '11111111-1111-4111-8111-111111111412',
-        marquage_titre: 'Marquage et Impression',
-        marquage_texte:
-          'Impression numérique et offset haute fidélité, marquage d’objets publicitaires, textiles brodés, présentoirs et dispositifs événementiels clé en main.',
-        marquage_image_id: '11111111-1111-4111-8111-111111111103',
+      quatre_poles: {
+        titre: 'Quatre pôles d’expertise complémentaires',
+        sous_titre:
+          'Conseil, production, événementiel et technologies : toute la chaîne de valeur de la communication sous un même toit, à Kaloum.',
+        poles: [
+          {
+            titre: 'Conseil & Médias',
+            texte:
+              'La stratégie avant tout : plans et campagnes de communication, gestion de l’image des personnalités et des produits, et un magazine qui porte la voix des décideurs africains.',
+            image: '/src/assets/photos/service-conseil-en-communication.jpg',
+            familles: 'Conseil en communication · Presse et médias',
+            lien: '/services/conseil-en-communication',
+          },
+          {
+            titre: 'Impression & Objets publicitaires',
+            texte:
+              'Impression numérique et offset haute fidélité, papeterie et objets fournis vierges ou marqués : vos supports produits au cœur de Kaloum, du BAT à la livraison.',
+            image: '/src/assets/photos/service-carnets-autocopiants.jpg',
+            familles: 'Impression papier · Objets publicitaires',
+            lien: '/services/impression-papier',
+          },
+          {
+            titre: 'Événementiel, Affichage & Signalétique',
+            texte:
+              'Forums et séminaires, présentoirs de tout type, enseignes LED et signalétique : structures conçues, fabriquées et posées par nos équipes techniques.',
+            image: '/src/assets/photos/service-stands-modulaires-et-parapluies.jpg',
+            familles: 'Forums, séminaires · Présentoirs · Signalétique d’entreprise',
+            lien: '/services/salon-et-evenementiel',
+          },
+          {
+            titre: 'Création visuelle & Digital',
+            texte:
+              'Décoration numérique, production audiovisuelle, sites web et logiciels sur mesure : la création et la technologie au service de votre image.',
+            image: '/src/assets/photos/service-services-digitaux.jpg',
+            familles: 'Décoration numérique · Contenu audiovisuel · Services digitaux',
+            lien: '/services/services-digitaux',
+          },
+        ],
       },
       magazine_reussite: {
         badge: 'Édition',

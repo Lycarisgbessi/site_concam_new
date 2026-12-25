@@ -194,18 +194,48 @@ export function HomePage({
     { valeur: 2016, prefixe: '', suffixe: '', label: 'Démarrage des activités' },
   ];
 
-  const deuxPoles = (contenu.deux_poles as Record<string, string>) ?? {
-    titre: 'Deux pôles d’expertise complémentaires',
+  const quatrePoles = (contenu.quatre_poles as {
+    titre: string;
+    sous_titre: string;
+    poles: Array<{ titre: string; texte: string; image: string; familles: string; lien: string }>;
+  }) ?? {
+    titre: 'Quatre pôles d’expertise complémentaires',
     sous_titre:
-      'De la création graphique à la production industrielle, toute la chaîne de valeur sous un même toit.',
-    creation_titre: 'Création et Design',
-    creation_texte:
-      'Conseil stratégique, identité visuelle, décoration numérique, signalétique architecturale et l’édition du magazine Réussite.',
-    creation_image_id: '11111111-1111-4111-8111-111111111412',
-    marquage_titre: 'Marquage et Impression',
-    marquage_texte:
-      'Impression numérique et offset haute fidélité, marquage d’objets publicitaires, textiles brodés, présentoirs et dispositifs événementiels clé en main.',
-    marquage_image_id: '11111111-1111-4111-8111-111111111103',
+      'Conseil, production, événementiel et technologies : toute la chaîne de valeur de la communication sous un même toit, à Kaloum.',
+    poles: [
+      {
+        titre: 'Conseil & Médias',
+        texte:
+          'La stratégie avant tout : plans et campagnes de communication, gestion de l’image des personnalités et des produits, et un magazine qui porte la voix des décideurs africains.',
+        image: '/src/assets/photos/service-conseil-en-communication.jpg',
+        familles: 'Conseil en communication · Presse et médias',
+        lien: '/services/conseil-en-communication',
+      },
+      {
+        titre: 'Impression & Objets publicitaires',
+        texte:
+          'Impression numérique et offset haute fidélité, papeterie et objets fournis vierges ou marqués : vos supports produits au cœur de Kaloum, du BAT à la livraison.',
+        image: '/src/assets/photos/service-carnets-autocopiants.jpg',
+        familles: 'Impression papier · Objets publicitaires',
+        lien: '/services/impression-papier',
+      },
+      {
+        titre: 'Événementiel, Affichage & Signalétique',
+        texte:
+          'Forums et séminaires, présentoirs de tout type, enseignes LED et signalétique : structures conçues, fabriquées et posées par nos équipes techniques.',
+        image: '/src/assets/photos/service-stands-modulaires-et-parapluies.jpg',
+        familles: 'Forums, séminaires · Présentoirs · Signalétique d’entreprise',
+        lien: '/services/salon-et-evenementiel',
+      },
+      {
+        titre: 'Création visuelle & Digital',
+        texte:
+          'Décoration numérique, production audiovisuelle, sites web et logiciels sur mesure : la création et la technologie au service de votre image.',
+        image: '/src/assets/photos/service-services-digitaux.jpg',
+        familles: 'Décoration numérique · Contenu audiovisuel · Services digitaux',
+        lien: '/services/services-digitaux',
+      },
+    ],
   };
 
   const magazine = (contenu.magazine_reussite as Record<string, string>) ?? {
@@ -267,13 +297,6 @@ export function HomePage({
     vitrine?.portrait_docks?.find((d) => d.placement === 'accueil_poles') ??
     DEFAULT_POLES_DOCK;
 
-  const creationImg =
-    combinedMediaMap[deuxPoles.creation_image_id]?.url ??
-    '/src/assets/photos/service-papier-peint-personnalise.jpg';
-  const marquageImg =
-    combinedMediaMap[deuxPoles.marquage_image_id]?.url ??
-    '/src/assets/photos/concam-textile-sacs-sweats.jpg';
-
   const activeSlide = galleryItems[carouselIdx];
 
   return (
@@ -291,12 +314,6 @@ export function HomePage({
 
         {/* Motifs géométriques officiels CONCAM (extraction du bandeau de l'agence) */}
         <MotifsCorner className="hidden lg:block absolute right-0 top-0 h-[58%] w-auto opacity-90 z-[5]" />
-        <img
-          src="/src/assets/brand/concam-ampoule-web.png"
-          alt=""
-          aria-hidden="true"
-          className="hidden md:block absolute left-6 lg:left-14 top-16 h-24 lg:h-32 w-auto opacity-90 z-[5] pointer-events-none select-none drop-shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
-        />
 
         <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center anim-fade-up">
           <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-sm bg-white text-[#1A1A1A] text-xs font-bold tracking-wide shadow-md mb-6" style={{ animationDelay: '120ms' }}>
@@ -412,118 +429,104 @@ export function HomePage({
         </div>
       </section>
 
-      {/* S4. DEUX PÔLES + VITRINE VIDÉO PORTRAIT SUR LE FLANC DROIT */}
+      {/* SECTION PARALLAXE AVEC VIDÉO ANIMÉE EN ARRIÈRE-PLAN */}
+      <ParallaxVideoBand config={accueilParallax} media={accueilParallaxMedia} />
+
+      {/* S5bis. VITRINE DE LA BOUTIQUE — PRODUITS À VENDRE ET À LOUER */}
+      {produitsBoutique.length > 0 && (
+        <section className="bg-white py-20 overflow-hidden border-t border-black/8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <RevealOnScroll className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
+              <div className="max-w-2xl">
+                <span className="inline-block px-3 py-1 rounded-sm bg-[#B01E23] text-white text-xs font-bold tracking-wider uppercase mb-3">
+                  Notre boutique
+                </span>
+                <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#1A1A1A] tracking-tight">
+                  Produits à vendre et à louer
+                </h2>
+                <p className="mt-3 text-sm sm:text-base text-[#1A1A1A]/75 leading-relaxed">
+                  Roll-ups, oriflammes, barnums, comptoirs, photocalls et objets publicitaires —{' '}
+                  <strong className="font-semibold text-[#1A1A1A]">vendus vierges</strong>, prêts à
+                  recevoir votre marquage, ou disponibles en location journalière avec installation.
+                </p>
+              </div>
+              <Link
+                to="/boutique"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#B01E23] hover:text-[#7A1A1E] whitespace-nowrap shrink-0"
+              >
+                <span>Visiter la boutique et commander</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              </Link>
+            </RevealOnScroll>
+
+            <BoutiqueMarquee produits={produitsBoutique} motionAllowed={motionAllowed} />
+          </div>
+        </section>
+      )}
+
+            {/* S4. QUATRE PÔLES D'EXPERTISE COMPLÉMENTAIRES + VITRINE VIDÉO PORTRAIT */}
       <section className="bg-white py-20 overflow-x-clip">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <RevealOnScroll className="max-w-2xl mb-10">
+            <span className="inline-block px-3 py-1 rounded-sm bg-[#F4F3F3] text-[#B01E23] text-xs font-bold tracking-wider uppercase mb-3">
+              Notre organisation
+            </span>
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#1A1A1A] tracking-tight">
-              {deuxPoles.titre}
+              {quatrePoles.titre}
             </h2>
-            <p className="mt-3 text-base text-[#1A1A1A]/75">{deuxPoles.sous_titre}</p>
+            <p className="mt-3 text-base text-[#1A1A1A]/75">{quatrePoles.sous_titre}</p>
           </RevealOnScroll>
 
           <PortraitVideoFlankDock
             dock={polesDock}
             mediaMap={combinedMediaMap}
-            sectionLabel="Deux pôles d’expertise"
+            sectionLabel="Pôles d’expertise"
           >
-            {(compressed) => (
-              <div
-                data-compressed={compressed ? 'true' : 'false'}
-                className={`grid items-stretch ${
-                  compressed ? 'grid-cols-1 md:grid-cols-2 gap-5' : 'grid-cols-1 lg:grid-cols-2 gap-8'
-                }`}
-              >
-                {/* Pôle 1 : Création et Design */}
-                <RevealOnScroll className="flex flex-col rounded-2xl border border-black/10 bg-[#F4F3F3] overflow-hidden">
-                  <div className="aspect-[16/10] overflow-hidden bg-white">
-                    <ResilientImage
-                      src={creationImg}
-                      alt={deuxPoles.creation_titre}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className={compressed ? 'p-6 flex-1 flex flex-col justify-between' : 'p-8 flex-1 flex flex-col justify-between'}>
-                    <div>
+            {() => (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                {quatrePoles.poles.map((pole, idx) => (
+                  <RevealOnScroll
+                    key={pole.titre}
+                    delay={(idx % 2) * 0.07}
+                    className="group relative flex flex-col rounded-2xl border border-black/10 bg-[#F4F3F3] overflow-hidden card-lift"
+                  >
+                    <div className="aspect-[16/10] overflow-hidden bg-white">
+                      <ResilientImage
+                        src={pole.image}
+                        alt={pole.titre}
+                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+                      />
+                    </div>
+                    <div className="p-6 sm:p-7 flex-1 flex flex-col">
                       <span className="text-xs font-bold uppercase tracking-wider text-[#B01E23]">
-                        Pôle 01
+                        Pôle {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <h3 className="mt-2 font-display text-2xl font-bold text-[#1A1A1A]">
-                        {deuxPoles.creation_titre}
+                      <h3 className="mt-2 font-display text-xl sm:text-2xl font-bold text-[#1A1A1A]">
+                        {pole.titre}
                       </h3>
-                      <p className="mt-3 text-sm sm:text-base text-[#1A1A1A]/80 leading-relaxed">
-                        {deuxPoles.creation_texte}
+                      <p className="mt-3 text-sm sm:text-base text-[#1A1A1A]/80 leading-relaxed flex-1">
+                        {pole.texte}
                       </p>
-                    </div>
-                    <div className="mt-6 flex flex-wrap gap-3">
-                      <Link
-                        to="/services?pole=creation"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#1A1A1A] hover:bg-[#B01E23] rounded-md transition-colors"
-                      >
-                        <span>Voir les services Création</span>
-                        <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-                      </Link>
-                      <Link
-                        to="/contact?intent=devis"
-                        className="inline-flex items-center px-5 py-2.5 text-sm font-semibold text-[#1A1A1A] bg-white hover:bg-black/5 border border-black/15 rounded-md transition-colors"
-                      >
-                        Nous contacter
-                      </Link>
-                    </div>
-                  </div>
-                </RevealOnScroll>
-
-                {/* Pôle 2 : Marquage et Impression */}
-                <RevealOnScroll
-                  delay={0.08}
-                  className="flex flex-col rounded-2xl border border-[#B01E23]/25 bg-white overflow-hidden"
-                >
-                  <div className="aspect-[16/10] overflow-hidden bg-[#F4F3F3]">
-                    <ResilientImage
-                      src={marquageImg}
-                      alt={deuxPoles.marquage_titre}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className={compressed ? 'p-6 flex-1 flex flex-col justify-between' : 'p-8 flex-1 flex flex-col justify-between'}>
-                    <div>
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#B01E23]">
-                        Pôle 02
-                      </span>
-                      <h3 className="mt-2 font-display text-2xl font-bold text-[#1A1A1A]">
-                        {deuxPoles.marquage_titre}
-                      </h3>
-                      <p className="mt-3 text-sm sm:text-base text-[#1A1A1A]/80 leading-relaxed">
-                        {deuxPoles.marquage_texte}
+                      <p className="mt-3 text-xs font-semibold text-[#1A1A1A]/60">
+                        {pole.familles}
                       </p>
-                    </div>
-                    <div className="mt-6 flex flex-wrap gap-3">
                       <Link
-                        to="/services?pole=marquage"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#B01E23] hover:bg-[#7A1A1E] rounded-md transition-colors"
+                        to={pole.lien}
+                        className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#B01E23] hover:bg-[#7A1A1E] rounded-md transition-colors w-fit"
                       >
-                        <span>Voir les services Marquage</span>
-                        <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-                      </Link>
-                      <Link
-                        to="/contact?intent=devis"
-                        className="inline-flex items-center px-5 py-2.5 text-sm font-semibold text-[#1A1A1A] bg-[#F4F3F3] hover:bg-black/10 rounded-md transition-colors"
-                      >
-                        Demander un devis
+                        <span>Découvrir le pôle</span>
+                        <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={1.5} />
                       </Link>
                     </div>
-                  </div>
-                </RevealOnScroll>
+                  </RevealOnScroll>
+                ))}
               </div>
             )}
           </PortraitVideoFlankDock>
         </div>
       </section>
 
-      {/* SECTION PARALLAXE AVEC VIDÉO ANIMÉE EN ARRIÈRE-PLAN */}
-      <ParallaxVideoBand config={accueilParallax} media={accueilParallaxMedia} />
-
-      {/* S5. CARROUSEL DE RÉALISATIONS */}
+{/* S5. CARROUSEL DE RÉALISATIONS */}
       {galleryItems.length > 0 && (
         <section className="bg-[#F4F3F3] py-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -663,38 +666,6 @@ export function HomePage({
                 </button>
               ))}
             </div>
-          </div>
-        </section>
-      )}
-
-      {/* S5bis. VITRINE DE LA BOUTIQUE — PRODUITS À VENDRE ET À LOUER */}
-      {produitsBoutique.length > 0 && (
-        <section className="bg-white py-20 overflow-hidden border-t border-black/8">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <RevealOnScroll className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
-              <div className="max-w-2xl">
-                <span className="inline-block px-3 py-1 rounded-sm bg-[#B01E23] text-white text-xs font-bold tracking-wider uppercase mb-3">
-                  Notre boutique
-                </span>
-                <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#1A1A1A] tracking-tight">
-                  Produits à vendre et à louer
-                </h2>
-                <p className="mt-3 text-sm sm:text-base text-[#1A1A1A]/75 leading-relaxed">
-                  Roll-ups, oriflammes, barnums, comptoirs, photocalls et objets publicitaires —{' '}
-                  <strong className="font-semibold text-[#1A1A1A]">vendus vierges</strong>, prêts à
-                  recevoir votre marquage, ou disponibles en location journalière avec installation.
-                </p>
-              </div>
-              <Link
-                to="/produits"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-[#B01E23] hover:text-[#7A1A1E] whitespace-nowrap shrink-0"
-              >
-                <span>Visiter la boutique et commander</span>
-                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-              </Link>
-            </RevealOnScroll>
-
-            <BoutiqueMarquee produits={produitsBoutique} motionAllowed={motionAllowed} />
           </div>
         </section>
       )}
@@ -913,7 +884,7 @@ function CarteProduitBoutique({ produit }: { produit: Produit }) {
   const prixAchat = prixAchatDepart(produit);
   return (
     <Link
-      to="/produits"
+      to="/boutique"
       className="group relative flex h-[290px] w-[240px] shrink-0 flex-col overflow-hidden rounded-xl border border-black/8 bg-white card-lift"
     >
       <div className="relative h-[170px] shrink-0 overflow-hidden bg-[#F4F3F3]">
