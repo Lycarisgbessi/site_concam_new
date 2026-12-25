@@ -447,6 +447,10 @@ async function seed(tx: Db): Promise<void> {
             c.pad = 2;
             modifie = true;
           }
+          if (c.label === 'Familles de services' && c.valeur === 7) {
+            c.valeur = 10;
+            modifie = true;
+          }
           if (c.label === 'Année de création à Kaloum' && c.valeur === 2010) {
             c.valeur = 2012;
             c.label = 'Création de l’agence à Kaloum';
@@ -525,6 +529,14 @@ async function seed(tx: Db): Promise<void> {
     ['Depuis 2010, Agence CONCAM couvre 2 pôles', 'Depuis 2012, Agence CONCAM — agence de communication 360° — couvre 2 pôles'],
     ['édition de presse avec le magazine Réussite', 'édition du magazine Réussite'],
     ['(identité visuelle, signalétique, décoration numérique, édition du magazine Réussite) et Marquage & Impression (68 solutions réparties en 7 familles : objets publicitaires, décoration numérique, salon & événementiel, présentoirs, signalétique d’entreprise, impression papier, presse & médias)', '(identité visuelle, signalétique, décoration numérique, édition du magazine Réussite) et Marquage & Impression (68 solutions réparties en 7 familles : objets publicitaires, impression papier, forums & séminaires, présentoirs, décoration numérique, presse & médias, signalétique d’entreprise)'],
+    // Localisation : l'agence est au carrefour Mvan, Kaloum (plus Manquepas)
+    ['au cœur de Manquepas', 'au cœur de Kaloum, au carrefour Mvan'],
+    ['rendez-nous visite à Manquepas, Kaloum', 'rendez-nous visite au carrefour Mvan, Kaloum'],
+    ['Manquepas, à environ 50 mètres de la Pharmacie Manquepas, Commune de Kaloum, Conakry, République de Guinée.', 'Carrefour Mvan, Commune de Kaloum, Conakry, République de Guinée.'],
+    ['ateliers de Manquepas', 'ateliers de Kaloum (carrefour Mvan)'],
+    ['situés à Manquepas, à environ 50 mètres de la Pharmacie Manquepas, Commune de Kaloum à Conakry', 'situés au carrefour Mvan, Commune de Kaloum, à Conakry'],
+    ['(identité visuelle, signalétique, décoration numérique, édition du magazine Réussite) et Marquage & Impression (68 solutions réparties en 7 familles : objets publicitaires, impression papier, forums & séminaires, présentoirs, décoration numérique, presse & médias, signalétique d’entreprise)', '10 familles de services : conseil en communication, objets publicitaires, impression papier, forums & séminaires, présentoirs, décoration numérique, presse & médias, signalétique d’entreprise, création de contenu audiovisuel et services digitaux — soit 82 solutions sur mesure.'],
+    ['Explorer nos 7 familles de services', 'Explorer nos 10 familles de services'],
   ];
   const appliquerRemplacements = (texte: string): string => {
     let sortie = texte;
@@ -573,6 +585,38 @@ async function seed(tx: Db): Promise<void> {
      WHERE id = $1 AND texte_alternatif = 'Logo CONCAM blanc sur fond rouge — marque de l’agence de communication et presse'`,
     ['11111111-1111-4111-8111-111111111106'],
   );
+
+  // Paramètre contact_info : adresse au carrefour Mvan (ancienne saisie « Manquepas » uniquement).
+  const contactInfoRows = await tx.all<{ valeur_json: string }>(
+    'SELECT valeur_json FROM parametre_site WHERE cle = $1',
+    ['contact_info'],
+  );
+  if (contactInfoRows[0]) {
+    let contactInfoModifie = false;
+    try {
+      const info = JSON.parse(contactInfoRows[0].valeur_json) as {
+        adresse?: string;
+        repere_carte?: string;
+      };
+      if (typeof info.adresse === 'string' && info.adresse.includes('Manquepas')) {
+        info.adresse = 'Carrefour Mvan, Commune de Kaloum, Conakry — République de Guinée';
+        contactInfoModifie = true;
+      }
+      if (typeof info.repere_carte === 'string' && info.repere_carte.includes('Manquepas')) {
+        info.repere_carte = 'Au carrefour Mvan (côté goudron), Kaloum, Conakry';
+        contactInfoModifie = true;
+      }
+      if (contactInfoModifie) {
+        await tx.run('UPDATE parametre_site SET valeur_json = $1, updated_at = $2 WHERE cle = $3', [
+          JSON.stringify(info),
+          now,
+          'contact_info',
+        ]);
+      }
+    } catch {
+      // JSON illisible : on ne touche pas à la saisie.
+    }
+  }
 
   // 4quinquies-ter. Renommage de la famille événementielle : l'agence organise des
   // forums et séminaires, pas des salons. Idempotent (ancien nom uniquement).
@@ -886,6 +930,246 @@ async function seed(tx: Db): Promise<void> {
         now,
       ],
     );
+  }
+
+  // 4decies. Produits vendus = produits VIERGES (sans marquage) : les images des
+  // 7 articles vendus seuls passent aux illustrations vierges conçues dans la charte,
+  // et le drapeau « vierge » est posé. Idempotent (ancien média uniquement).
+  const VIERGES: Array<{ slug: string; ancienMedia: string; nouveauMedia: string }> = [
+    { slug: 'stylos-publicitaires', ancienMedia: '11111111-1111-4111-8111-111111111107', nouveauMedia: '11111111-1111-4111-8111-111111111511' },
+    { slug: 'mugs-tasses-personnalises', ancienMedia: '11111111-1111-4111-8111-111111111404', nouveauMedia: '11111111-1111-4111-8111-111111111512' },
+    { slug: 't-shirts-polos-personnalises', ancienMedia: '11111111-1111-4111-8111-111111111405', nouveauMedia: '11111111-1111-4111-8111-111111111513' },
+    { slug: 'casquettes-brodees', ancienMedia: '11111111-1111-4111-8111-111111111406', nouveauMedia: '11111111-1111-4111-8111-111111111514' },
+    { slug: 'casquettes-vierges', ancienMedia: '11111111-1111-4111-8111-111111111406', nouveauMedia: '11111111-1111-4111-8111-111111111514' },
+    { slug: 'sacs-tote-bags', ancienMedia: '11111111-1111-4111-8111-111111111407', nouveauMedia: '11111111-1111-4111-8111-111111111515' },
+    { slug: 'cles-usb-personnalisees', ancienMedia: '11111111-1111-4111-8111-111111111108', nouveauMedia: '11111111-1111-4111-8111-111111111516' },
+    { slug: 'carnets-personnalises', ancienMedia: '11111111-1111-4111-8111-111111111109', nouveauMedia: '11111111-1111-4111-8111-111111111517' },
+  ];
+  for (const v of VIERGES) {
+    await tx.run(
+      'UPDATE produit SET media_id = $1, updated_at = $2 WHERE slug = $3 AND media_id = $4::uuid',
+      [v.nouveauMedia, now, v.slug, v.ancienMedia],
+    );
+    await tx.run(
+      'UPDATE produit SET vierge = 1, updated_at = $1 WHERE slug = $2 AND vente_active = 1 AND location_active = 0',
+      [now, v.slug],
+    );
+  }
+
+  // 4endecies. Trois nouvelles familles : Conseil en communication (en tête de liste),
+  // Création de contenu audiovisuel et Services digitaux. Insertion idempotente
+  // (identifiants fixes) — les positions des familles existantes ne sont réécrites
+  // que si l'ordre du lot précédent est encore intact.
+  const NOUVELLES_FAMILLES: Array<{
+    id: string;
+    slug: string;
+    nom: string;
+    pole: string;
+    position: number;
+    resume: string;
+    description_longue: string;
+    media_couverture_id: string;
+  }> = [
+    {
+      id: '22222222-2222-4222-8222-222222222210',
+      slug: 'conseil-en-communication',
+      nom: 'Conseil en communication',
+      pole: 'Création et Design',
+      position: 1,
+      resume: 'Plan et stratégie de communication, gestion de l’image des personnalités et des produits : le conseil qui structure votre discours et renforce votre image.',
+      description_longue: 'La réussite d’une communication commence par une feuille de route claire. Nos consultants élaborent votre plan et votre stratégie de communication, cadencent vos temps forts, sélectionnent les bons supports et assurent la gestion de l’image des personnalités comme des produits. Un accompagnement de bout en bout, du diagnostic initial à l’évaluation des retombées.',
+      media_couverture_id: '11111111-1111-4111-8111-111111111521',
+    },
+    {
+      id: '22222222-2222-4222-8222-222222222211',
+      slug: 'creation-contenu-audiovisuel',
+      nom: 'Création de contenu audiovisuel',
+      pole: 'Création et Design',
+      position: 9,
+      resume: 'Production audiovisuelle intégrale : capsules, clips, couverture d’événements, motion design, photographie et post-production au service de votre image.',
+      description_longue: 'Du script au montage final, notre studio produit vos contenus audiovisuels : capsules institutionnelles, clips et spots publicitaires, couvertures d’événements, motion design, photographie professionnelle et post-production soignée. Des images qui parlent, diffusables à la télévision, sur les réseaux et lors de vos temps forts.',
+      media_couverture_id: '11111111-1111-4111-8111-111111111522',
+    },
+    {
+      id: '22222222-2222-4222-8222-222222222212',
+      slug: 'services-digitaux',
+      nom: 'Services digitaux',
+      pole: 'Création et Design',
+      position: 10,
+      resume: 'Sites web sur mesure avec tableaux de bord, applications mobiles, logiciels de gestion et workflows internes — en ligne comme hors ligne.',
+      description_longue: 'CONCAM conçoit et développe vos outils digitaux : sites web et plateformes full stack avec tableaux de bord, applications mobiles, logiciels de gestion interne ou institutionnels fonctionnant en ligne comme hors ligne, et systèmes de workflow qui automatisent vos process. Une équipe unique qui parle autant design que données.',
+      media_couverture_id: '11111111-1111-4111-8111-111111111523',
+    },
+  ];
+  for (const famille of NOUVELLES_FAMILLES) {
+    await tx.run(
+      `INSERT INTO famille_service (id, slug, nom, pole, position, resume, description_longue, media_couverture_id, publie, deleted_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 1, NULL, $9, $9)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        famille.id,
+        famille.slug,
+        famille.nom,
+        famille.pole,
+        famille.position,
+        famille.resume,
+        famille.description_longue,
+        famille.media_couverture_id,
+        now,
+      ],
+    );
+  }
+
+  // Réordonnancement des familles existantes (protégé : uniquement si l'ancien ordre
+  // de démonstration est encore intact) — le conseil passe en tête de liste.
+  const ORDRE_LOT_PRECEDENT: Record<string, number> = {
+    'objets-publicitaires': 1,
+    'impression-papier': 2,
+    'salon-et-evenementiel': 3,
+    'presentoirs-et-affichage': 4,
+    'decoration-numerique': 5,
+    'presse-et-medias': 6,
+    'signaletique-entreprise': 7,
+  };
+  const ORDRE_FINAL_EXISTANTES: Record<string, number> = {
+    'objets-publicitaires': 2,
+    'impression-papier': 3,
+    'salon-et-evenementiel': 4,
+    'presentoirs-et-affichage': 5,
+    'decoration-numerique': 6,
+    'presse-et-medias': 7,
+    'signaletique-entreprise': 8,
+  };
+  const famillesExistantes = (await tx.all<{ id: string; slug: string; position: number }>(
+    'SELECT id, slug, position FROM famille_service WHERE deleted_at IS NULL AND slug IN ($1, $2, $3, $4, $5, $6, $7)',
+    ['objets-publicitaires', 'impression-papier', 'salon-et-evenementiel', 'presentoirs-et-affichage', 'decoration-numerique', 'presse-et-medias', 'signaletique-entreprise'],
+  )) as Array<{ id: string; slug: string; position: number }>;
+  const conformeLotPrecedent =
+    famillesExistantes.length === 7 &&
+    famillesExistantes.every((f) => ORDRE_LOT_PRECEDENT[f.slug] === f.position);
+  if (conformeLotPrecedent) {
+    for (const f of famillesExistantes) {
+      const nouvelle = ORDRE_FINAL_EXISTANTES[f.slug];
+      if (nouvelle && nouvelle !== f.position) {
+        await tx.run('UPDATE famille_service SET position = $1, updated_at = $2 WHERE id = $3', [
+          nouvelle,
+          now,
+          f.id,
+        ]);
+      }
+    }
+  }
+
+  // Les 14 sous-services des nouvelles familles (identifiants fixes, image = illustration dédiée).
+  const NOUVEAUX_SOUS_SERVICES: Array<{
+    id: string;
+    familleSlug: string;
+    slug: string;
+    nom: string;
+    description: string;
+    options: Array<{ label: string; valeurs: string[] }>;
+    usages: string[];
+    mediaId: string;
+  }> = [
+    { id: '55555555-5555-4555-8555-555555555501', familleSlug: 'conseil-en-communication', slug: 'elaboration-plan-de-communication', nom: 'Élaboration du plan de communication', description: 'Nous construisons votre plan de communication annuel : objectifs mesurables, publics cibles, messages clés, calendrier d’actions, supports nécessaires et budget prévisionnel. Un document opérationnel, prêt à déployer avec votre équipe et à ajuster au fil des mois.', options: [{ label: 'Livrables', valeurs: ['Plan de communication annuel', 'Calendrier d’actions', 'Budget prévisionnel'] }], usages: ['Institutions', 'Entreprises'], mediaId: '11111111-1111-4111-8111-111111111524' },
+    { id: '55555555-5555-4555-8555-555555555502', familleSlug: 'conseil-en-communication', slug: 'elaboration-strategie-communication', nom: 'Élaboration de la stratégie de communication', description: 'Diagnostic de votre image actuelle, analyse de vos publics, positionnement et discours : nous définissons la stratégie qui porte vos ambitions, avec indicateurs de suivi et plans de réponse aux situations sensibles.', options: [{ label: 'Livrables', valeurs: ['Diagnostic et recommandations', 'Positionnement et messages clés', 'Indicateurs de suivi'] }], usages: ['Institutions', 'Entreprises', 'Personnalités'], mediaId: '11111111-1111-4111-8111-111111111525' },
+    { id: '55555555-5555-4555-8555-555555555503', familleSlug: 'conseil-en-communication', slug: 'gestion-image-personnalite', nom: 'Gestion de l’image de personnalité', description: 'Dirigeants, candidates, artistes ou porteurs de projets : nous construisons et protégeons votre image publique — discours, prises de parole, présence médiatique, relations presse et coaching d’apparition publique.', options: [{ label: 'Livrables', valeurs: ['Ligne éditoriale personnelle', 'Coaching média et discours', 'Plan de relations presse'] }], usages: ['Personnalités', 'Dirigeants'], mediaId: '11111111-1111-4111-8111-111111111526' },
+    { id: '55555555-5555-4555-8555-555555555504', familleSlug: 'conseil-en-communication', slug: 'gestion-image-produit-marque', nom: 'Gestion de l’image de produit et de marque', description: 'Lancement, repositionnement ou défense d’un produit : nous orchestrons l’image de votre marque — plateforme de marque, identité et packaging, campagnes de notoriété et suivi de perception auprès de vos publics.', options: [{ label: 'Livrables', valeurs: ['Plateforme de marque', 'Identité et packaging', 'Plan de campagne'] }], usages: ['Entreprises', 'PME'], mediaId: '11111111-1111-4111-8111-111111111527' },
+    { id: '55555555-5555-4555-8555-555555555505', familleSlug: 'creation-contenu-audiovisuel', slug: 'capsules-video-institutionnelles', nom: 'Capsules vidéo institutionnelles', description: 'Présentez votre institution, vos services ou vos projets en 60 à 180 secondes : écriture du script, tournage, habillage graphique aux couleurs de votre marque et livraison multi-formats (TV, web, réseaux sociaux).', options: [{ label: 'Livrables', valeurs: ['Script et découpage', 'Tournage et habillage', 'Livraison multi-formats'] }], usages: ['Institutions', 'Entreprises', 'Événements'], mediaId: '11111111-1111-4111-8111-111111111528' },
+    { id: '55555555-5555-4555-8555-555555555506', familleSlug: 'creation-contenu-audiovisuel', slug: 'clips-spots-publicitaires', nom: 'Clips et spots publicitaires', description: 'Spots TV, clips promotionnels et publicités digitales : direction artistique, casting, tournage et versionnage pour toucher votre audience sur tous les écrans.', options: [{ label: 'Livrables', valeurs: ['Direction artistique', 'Tournage et casting', 'Versions TV / web / réseaux'] }], usages: ['Entreprises', 'Campagnes'], mediaId: '11111111-1111-4111-8111-111111111529' },
+    { id: '55555555-5555-4555-8555-555555555507', familleSlug: 'creation-contenu-audiovisuel', slug: 'couverture-audiovisuelle-evenements', nom: 'Couverture audiovisuelle d’événements', description: 'Forums, séminaires, lancements : captation multi-caméras, résumés diffusables le jour même, interviews des intervenants et captation intégrale de vos temps forts.', options: [{ label: 'Livrables', valeurs: ['Captation multi-caméras', 'Résumé J+0', 'Interviews intervenants'] }], usages: ['Événements', 'Institutions'], mediaId: '11111111-1111-4111-8111-111111111530' },
+    { id: '55555555-5555-4555-8555-555555555508', familleSlug: 'creation-contenu-audiovisuel', slug: 'motion-design-et-animation', nom: 'Motion design et animation', description: 'Animations 2D, vidéos explicatives, habillages graphiques et logos animés : votre message devient clair, moderne et mémorable, sur tous vos supports.', options: [{ label: 'Livrables', valeurs: ['Animation 2D / explicateur', 'Habillage graphique', 'Logo animé'] }], usages: ['Entreprises', 'Campagnes'], mediaId: '11111111-1111-4111-8111-111111111531' },
+    { id: '55555555-5555-4555-8555-555555555509', familleSlug: 'creation-contenu-audiovisuel', slug: 'photographie-professionnelle', nom: 'Photographie professionnelle', description: 'Shooting en studio ou sur site : portraits de dirigeants, photos produits, reportages d’entreprise. Retouche fine et livraison prête à publier.', options: [{ label: 'Livrables', valeurs: ['Studio ou sur site', 'Retouche fine', 'Livraison prête à publier'] }], usages: ['Entreprises', 'Personnalités', 'Événements'], mediaId: '11111111-1111-4111-8111-111111111532' },
+    { id: '55555555-5555-4555-8555-555555555510', familleSlug: 'creation-contenu-audiovisuel', slug: 'montage-et-post-production', nom: 'Montage et post-production', description: 'Montage, étalonnage, mixage son, sous-titres et habillage : vos rushes deviennent des contenus aboutis, prêts à diffuser sur tous vos canaux.', options: [{ label: 'Livrables', valeurs: ['Montage et étalonnage', 'Mixage et sous-titres', 'Exports multi-formats'] }], usages: ['Entreprises', 'Institutions'], mediaId: '11111111-1111-4111-8111-111111111533' },
+    { id: '55555555-5555-4555-8555-555555555511', familleSlug: 'services-digitaux', slug: 'sites-web-sur-mesure-full-stack', nom: 'Sites web sur mesure et plateformes full stack', description: 'Sites vitrines, portails et plateformes web développés sur mesure : design à votre image, espaces clients, tableaux de bord et administration complète. Hébergement, sécurité et maintenance assurés par nos équipes.', options: [{ label: 'Livrables', valeurs: ['Design sur mesure', 'Tableaux de bord', 'Hébergement et maintenance'] }], usages: ['Institutions', 'Entreprises'], mediaId: '11111111-1111-4111-8111-111111111534' },
+    { id: '55555555-5555-4555-8555-555555555512', familleSlug: 'services-digitaux', slug: 'applications-mobiles', nom: 'Applications mobiles', description: 'Applications Android et iOS à votre image : parcours utilisateurs soignés, notifications, mode hors ligne et publication accompagnée sur les stores.', options: [{ label: 'Livrables', valeurs: ['Android et iOS', 'Notifications et hors ligne', 'Publication sur les stores'] }], usages: ['Institutions', 'Entreprises'], mediaId: '11111111-1111-4111-8111-111111111535' },
+    { id: '55555555-5555-4555-8555-555555555513', familleSlug: 'services-digitaux', slug: 'logiciels-gestion-interne', nom: 'Logiciels de gestion interne et institutionnels', description: 'Logiciels de gestion d’entreprise, de dossiers, de personnel ou de stocks — fonctionnant en ligne ou hors ligne — avec rôles utilisateurs, traçabilité complète et rapports d’activité.', options: [{ label: 'Livrables', valeurs: ['En ligne ou hors ligne', 'Rôles et traçabilité', 'Rapports d’activité'] }], usages: ['Institutions', 'Entreprises'], mediaId: '11111111-1111-4111-8111-111111111536' },
+    { id: '55555555-5555-4555-8555-555555555514', familleSlug: 'services-digitaux', slug: 'workflows-internes-automatisation', nom: 'Systèmes de workflow interne et automatisation', description: 'Dématérialisez vos circuits de validation, de signature et de reporting : nos workflows internes réduisent les délais, sécurisent les échanges et rendent chaque étape traçable.', options: [{ label: 'Livrables', valeurs: ['Circuits de validation', 'Signature électronique', 'Reporting automatisé'] }], usages: ['Institutions', 'Entreprises'], mediaId: '11111111-1111-4111-8111-111111111537' },
+  ];
+  for (const sub of NOUVEAUX_SOUS_SERVICES) {
+    const existant = await tx.one<{ id: string }>(
+      `SELECT s.id FROM sous_service s JOIN famille_service f ON f.id = s.famille_id
+       WHERE s.slug = $1 AND f.slug = $2 AND s.deleted_at IS NULL`,
+      [sub.slug, sub.familleSlug],
+    );
+    if (existant) continue;
+    const familleId = await tx.one<{ id: string }>(
+      'SELECT id FROM famille_service WHERE slug = $1 AND deleted_at IS NULL',
+      [sub.familleSlug],
+    );
+    if (!familleId) continue;
+    const maxRow = await tx.one<{ m: number | null }>(
+      'SELECT MAX(position) AS m FROM sous_service WHERE famille_id = $1',
+      [familleId.id],
+    );
+    await tx.run(
+      `INSERT INTO sous_service (id, famille_id, slug, nom, description, options_json, usages_json, images_json, associes_json, position, publie, deleted_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 1, NULL, $11, $11)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        sub.id,
+        familleId.id,
+        sub.slug,
+        sub.nom,
+        sub.description,
+        JSON.stringify(sub.options),
+        JSON.stringify(sub.usages),
+        JSON.stringify([sub.mediaId]),
+        '[]',
+        Number(maxRow?.m ?? 0) + 1,
+        now,
+      ],
+    );
+  }
+
+  // 4duodecies. Mise à jour des produits existants sur les bases déjà installées :
+  // 1) les 7 articles vendus seuls deviennent des produits VIERGES (nom, description,
+  //    image) ; 2) tout produit vendu sans grille reçoit une grille dégressive par
+  //    défaut (façon Alibaba) calculée depuis son prix de base — modifiable ensuite
+  //    depuis le tableau de bord ou par import CSV.
+  const VIERGES_EXISTANTS: Array<{ slug: string; ancienSlug?: string; nom: string; description: string }> = [
+    { slug: 'stylos-publicitaires', nom: 'Stylos vierges (sans marquage)', description: 'Stylos bicolores livrés VIERGES, sans aucun insigne : votre client les fait marquer à son image (tampographie haute précision assurée par nos ateliers). Tarif unitaire dégressif selon la quantité.' },
+    { slug: 'mugs-tasses-personnalises', nom: 'Mugs et tasses vierges', description: 'Mugs céramique A livrés VIERGES, sans marquage : prêts à recevoir votre logo (marquage four haute tenue réalisé sur commande). Emballage individuel possible pour vos coffrets.' },
+    { slug: 't-shirts-polos-personnalises', nom: 'T-shirts et polos vierges', description: 'T-shirts coton lourd et polos piqué premium livrés VIERGES, sans insigne ni motif : idéals pour votre propre branding (broderie ou flocage bicolore sur demande). Tailles S à XXL.' },
+    { slug: 'casquettes-vierges', ancienSlug: 'casquettes-brodees', nom: 'Casquettes vierges (sans badge)', description: 'Casquettes twill peigné livrées VIERGES, sans insigne : votre client les fait broder à son image (broderie 6 fils réalisée par nos ateliers). Fermeture réglable, tailles universelles.' },
+    { slug: 'sacs-tote-bags', nom: 'Sacs tote bags vierges', description: 'Tote bags en toile de coton épaisse ou non-tissé économique, livrés VIERGES sans impression : vos clients y font imprimer leur marque (impression une ou quatre couleurs sur demande).' },
+    { slug: 'cles-usb-personnalisees', nom: 'Clés USB vierges', description: 'Clés USB livrées VIERGES, sans gravure : boîtier métal brossé ou carte ultra-plate, 8 à 64 Go. Gravure du logo et pré-chargement de fichiers réalisés sur commande.' },
+    { slug: 'carnets-personnalises', nom: 'Carnets vierges', description: 'Carnets à couverture rigide ou spirale livrés VIERGES, sans marquage : papier 80 g règlée, prêts à recevoir la personnalisation de votre client (couverture et tranche sur demande).' },
+  ];
+  for (const v of VIERGES_EXISTANTS) {
+    await tx.run(
+      `UPDATE produit SET vierge = 1, nom = $1, description = $2, updated_at = $3
+       WHERE (slug = $4 OR slug = $5) AND vente_active = 1 AND location_active = 0`,
+      [v.nom, v.description, now, v.slug, v.ancienSlug ?? v.slug],
+    );
+    if (v.ancienSlug) {
+      await tx.run(
+        'UPDATE produit SET slug = $1, updated_at = $2 WHERE slug = $3',
+        [v.slug, now, v.ancienSlug],
+      );
+    }
+  }
+  // Grilles dégressives par défaut (façon Alibaba) : calculées en JS depuis le prix de
+  // base, appliquées un produit à la fois — uniquement si aucune grille n'existe encore
+  // (une grille posée via le tableau de bord ou l'import CSV n'est jamais écrasée).
+  const grillesSansGrille = (await tx.all<{ id: string; slug: string; prix: string | number | null }>(
+    `SELECT id, slug, prix_achat_gnf AS prix FROM produit
+     WHERE vente_active = 1 AND prix_achat_gnf IS NOT NULL AND tarifs_json IS NULL AND deleted_at IS NULL`,
+  )) as Array<{ id: string; slug: string; prix: string | number | null }>;
+  for (const produitSansGrille of grillesSansGrille) {
+    const base = Number(produitSansGrille.prix);
+    if (!Number.isFinite(base) || base <= 0) continue;
+    const arrondi = (x: number) => Math.max(1000, Math.round(x / 1000) * 1000);
+    const grille = [
+      { min: 1, max: 9, prix: base },
+      { min: 10, max: 49, prix: arrondi(base * 0.92) },
+      { min: 50, max: null, prix: arrondi(base * 0.85) },
+    ];
+    await tx.run(
+      'UPDATE produit SET tarifs_json = $1, updated_at = $2 WHERE id = $3::uuid',
+      [JSON.stringify(grille), now, produitSansGrille.id],
+    );
+    console.log(`[seed] grille dégressive appliquée : ${produitSansGrille.slug}`);
   }
 
   // 5. Seed Pages

@@ -60,9 +60,9 @@ const DEFAULT_SERVICES_PARALLAX: ParallaxVideoSectionConfig = {
   actif: true,
   placement: 'services_bandeau',
   sur_titre: 'Production 100 % internalisée à Conakry',
-  titre: 'Maîtrise technique sur 68 supports personnalisables',
+  titre: 'Maîtrise technique sur 82 supports personnalisables',
   sous_titre:
-    'Chaque commande est calibrée dans nos ateliers de Manquepas avec contrôle colorimétrique et validation BAT avant tirage.',
+    'Chaque commande est calibrée dans nos ateliers de Kaloum (carrefour Mvan) avec contrôle colorimétrique et validation BAT avant tirage.',
   cta_label: 'Demander un devis sur mesure',
   cta_href: '/contact?intent=devis',
   media_id: '11111111-1111-4111-8111-111111111201',
@@ -83,7 +83,7 @@ export function ServicesIndexPage({
   const [query, setQuery] = useState('');
 
   useEffect(() => {
-    document.title = 'Services — 7 familles et 68 solutions | Agence CONCAM';
+    document.title = 'Services — 10 familles et 82 solutions | Agence CONCAM';
   }, []);
 
   useEffect(() => {
@@ -165,7 +165,7 @@ export function ServicesIndexPage({
         />
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
           <span className="inline-block px-3.5 py-1 rounded-sm bg-white text-[#B01E23] text-xs font-bold uppercase tracking-wider mb-4">
-            Catalogue officiel · 7 familles · <span className="tabular-nums">{totalSolutions}</span> solutions
+            Catalogue officiel · {families.length} familles · <span className="tabular-nums">{totalSolutions}</span> solutions
           </span>
           <h1
             className="font-display font-extrabold text-white tracking-tight"
@@ -174,7 +174,7 @@ export function ServicesIndexPage({
             Nos domaines d’expertise
           </h1>
           <p className="mt-3 text-sm sm:text-base text-white/85 max-w-2xl mx-auto">
-            Parcourez nos sept familles de services, comparez les finitions disponibles et accédez en un clic à votre demande de devis.
+            Parcourez nos dix familles de services, comparez les finitions disponibles et accédez en un clic à votre demande de devis.
           </p>
         </div>
       </section>
@@ -184,7 +184,7 @@ export function ServicesIndexPage({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer par pôle">
             {[
-              { id: 'tous', label: 'Toutes les familles (7)' },
+              { id: 'tous', label: `Toutes les familles (${families.length})` },
               { id: 'creation', label: 'Création et Design' },
               { id: 'marquage', label: 'Marquage et Impression' },
             ].map((tab) => (
@@ -205,7 +205,7 @@ export function ServicesIndexPage({
 
           <div className="relative w-full lg:w-80">
             <label htmlFor="service-search" className="sr-only">
-              Rechercher un sous-service parmi les 68 solutions
+              Rechercher un sous-service parmi les 82 solutions
             </label>
             <Search
               className="w-4 h-4 text-[#1A1A1A]/50 absolute left-3.5 top-1/2 -translate-y-1/2"
@@ -232,7 +232,7 @@ export function ServicesIndexPage({
             </h2>
             {matchingSubServices.length === 0 ? (
               <p className="text-sm text-[#1A1A1A]/75">
-                Aucune fiche ne correspond directement à cette recherche. Consultez les 7 familles ci-dessous ou{' '}
+                Aucune fiche ne correspond directement à cette recherche. Consultez les 10 familles ci-dessous ou{' '}
                 <Link to="/contact" className="text-[#B01E23] font-semibold underline">
                   décrivez votre besoin sur mesure
                 </Link>

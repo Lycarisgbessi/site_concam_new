@@ -272,8 +272,11 @@ CREATE TABLE IF NOT EXISTS produit (
   media_id UUID REFERENCES media(id) ON DELETE RESTRICT,
   prix_achat_gnf BIGINT,
   prix_location_jour_gnf BIGINT,
+  tarifs_json JSONB,
   vente_active INTEGER NOT NULL DEFAULT 1,
   location_active INTEGER NOT NULL DEFAULT 0,
+  vierge INTEGER NOT NULL DEFAULT 0,
+  disponible INTEGER NOT NULL DEFAULT 1,
   position INTEGER NOT NULL DEFAULT 0,
   publie INTEGER NOT NULL DEFAULT 1,
   deleted_at TIMESTAMPTZ,
@@ -310,6 +313,18 @@ CREATE INDEX IF NOT EXISTS idx_item_galerie_publie ON item_galerie (deleted_at, 
 CREATE INDEX IF NOT EXISTS idx_sous_service_famille ON sous_service (famille_id);
 CREATE INDEX IF NOT EXISTS idx_produit_publie ON produit (deleted_at, publie, position);
 CREATE INDEX IF NOT EXISTS idx_commande_created ON commande (created_at DESC);
+CREATE TABLE IF NOT EXISTS statistique_visite (
+  id UUID PRIMARY KEY,
+  chemin TEXT NOT NULL,
+  referrer TEXT NOT NULL DEFAULT '',
+  session_id TEXT NOT NULL DEFAULT '',
+  appareil TEXT NOT NULL DEFAULT 'ordinateur' CHECK (appareil IN ('mobile', 'tablette', 'ordinateur')),
+  created_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_statistique_visite_created ON statistique_visite (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_statistique_visite_chemin ON statistique_visite (chemin);
+
 `;
 
 /**
@@ -318,6 +333,10 @@ CREATE INDEX IF NOT EXISTS idx_commande_created ON commande (created_at DESC);
  * provisionnées que la garde de SCHEMA_SQL ne recrée pas.
  */
 export const SHOP_SCHEMA_SQL = `
+ALTER TABLE produit ADD COLUMN IF NOT EXISTS tarifs_json JSONB;
+ALTER TABLE produit ADD COLUMN IF NOT EXISTS vierge INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE produit ADD COLUMN IF NOT EXISTS disponible INTEGER NOT NULL DEFAULT 1;
+
 CREATE TABLE IF NOT EXISTS produit (
   id UUID PRIMARY KEY,
   slug TEXT NOT NULL UNIQUE,
@@ -327,8 +346,11 @@ CREATE TABLE IF NOT EXISTS produit (
   media_id UUID REFERENCES media(id) ON DELETE RESTRICT,
   prix_achat_gnf BIGINT,
   prix_location_jour_gnf BIGINT,
+  tarifs_json JSONB,
   vente_active INTEGER NOT NULL DEFAULT 1,
   location_active INTEGER NOT NULL DEFAULT 0,
+  vierge INTEGER NOT NULL DEFAULT 0,
+  disponible INTEGER NOT NULL DEFAULT 1,
   position INTEGER NOT NULL DEFAULT 0,
   publie INTEGER NOT NULL DEFAULT 1,
   deleted_at TIMESTAMPTZ,
@@ -361,6 +383,18 @@ CREATE TABLE IF NOT EXISTS commande (
 
 CREATE INDEX IF NOT EXISTS idx_produit_publie ON produit (deleted_at, publie, position);
 CREATE INDEX IF NOT EXISTS idx_commande_created ON commande (created_at DESC);
+CREATE TABLE IF NOT EXISTS statistique_visite (
+  id UUID PRIMARY KEY,
+  chemin TEXT NOT NULL,
+  referrer TEXT NOT NULL DEFAULT '',
+  session_id TEXT NOT NULL DEFAULT '',
+  appareil TEXT NOT NULL DEFAULT 'ordinateur' CHECK (appareil IN ('mobile', 'tablette', 'ordinateur')),
+  created_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_statistique_visite_created ON statistique_visite (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_statistique_visite_chemin ON statistique_visite (chemin);
+
 `;
 
 // Verrou partagé par la création du schéma et l'installation des données de démonstration :

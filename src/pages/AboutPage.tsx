@@ -61,7 +61,7 @@ export function AboutPage({
       annee: '2012',
       titre: 'Création de l’Agence CONCAM à Kaloum',
       texte:
-        'Fondation de CONCAM SARL, agence de communication 360°, à Manquepas, avec l’ambition d’offrir aux entreprises guinéennes un interlocuteur unique couvrant conseil, design et production.',
+        'Fondation de CONCAM SARL, agence de communication 360°, au carrefour Mvan à Kaloum, avec l’ambition d’offrir aux entreprises guinéennes un interlocuteur unique couvrant conseil, design et production.',
       image_id: '11111111-1111-4111-8111-111111111416',
     },
     {

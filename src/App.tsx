@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { apiFetch } from './lib/api';
+import { suivreVisite } from './lib/visites';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { ConsentBanner } from './components/ConsentBanner';
@@ -60,6 +61,8 @@ function ScrollHandler() {
     // « instant » et non « auto » : avec scroll-behavior: smooth en CSS, « auto » suivrait le
     // CSS et chaque navigation défilerait jusqu'en haut au lieu d'y être immédiatement.
     window.scrollTo({ top: 0, behavior: 'instant' });
+    // Traçabilité anonyme des visites (hors administration) — fire-and-forget.
+    suivreVisite(pathname);
   }, [pathname, hash]);
 
   return null;

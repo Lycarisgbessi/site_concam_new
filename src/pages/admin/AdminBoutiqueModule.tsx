@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  FileDown,
+  FileUp,
   Package,
   Plus,
   Save,
@@ -35,6 +37,12 @@ const formatGnf = (montant: number | null | undefined): string =>
     ? '—'
     : `${new Intl.NumberFormat('fr-FR').format(montant)} GNF`;
 
+interface PalierForm {
+  min: string;
+  max: string;
+  prix: string;
+}
+
 interface FormulaireProduit {
   nom: string;
   slug: string;
@@ -45,6 +53,9 @@ interface FormulaireProduit {
   prix_location_jour_gnf: string;
   vente_active: boolean;
   location_active: boolean;
+  vierge: boolean;
+  disponible: boolean;
+  paliers: PalierForm[];
   position: string;
   publie: boolean;
 }
@@ -59,6 +70,9 @@ const FORMULAIRE_VIDE: FormulaireProduit = {
   prix_location_jour_gnf: '',
   vente_active: true,
   location_active: false,
+  vierge: false,
+  disponible: true,
+  paliers: [],
   position: '',
   publie: true,
 };
@@ -72,6 +86,12 @@ export function AdminBoutiqueModule({ onDataChanged }: { onDataChanged: () => vo
   const [notice, setNotice] = useState('');
   const [erreur, setErreur] = useState('');
   const [enCours, setEnCours] = useState(false);
+  const [importEnCours, setImportEnCours] = useState(false);
+  const [resultatImport, setResultatImport] = useState<{
+    lignes_lues: number;
+    produits_mis_a_jour: Array<{ slug: string; paliers: number }>;
+    erreurs: string[];
+  } | null>(null);
 
   // Formulaire produit : null = liste fermée à l'édition
   const [editionId, setEditionId] = useState<string | null>(null);
@@ -137,6 +157,13 @@ export function AdminBoutiqueModule({ onDataChanged }: { onDataChanged: () => vo
           : String(produit.prix_location_jour_gnf),
       vente_active: produit.vente_active,
       location_active: produit.location_active,
+      vierge: produit.vierge,
+      disponible: produit.disponible,
+      paliers: (produit.tarifs ?? []).map((t) => ({
+        min: String(t.min),
+        max: t.max === null ? '' : String(t.max),
+        prix: String(t.prix),
+      })),
       position: String(produit.position),
       publie: produit.publie ?? true,
     });
@@ -148,6 +175,14 @@ export function AdminBoutiqueModule({ onDataChanged }: { onDataChanged: () => vo
     setErreur('');
     setEnCours(true);
     try {
+      const paliers = form.paliers
+        .map((p) => ({
+          min: Number(p.min.replace(/\s/g, '')),
+          max: p.max.trim() === '' ? null : Number(p.max.replace(/\s/g, '')),
+          prix: Number(p.prix.replace(/\s/g, '')),
+        }))
+        .filter((p) => Number.isFinite(p.min) && p.min >= 1 && Number.isFinite(p.prix) && p.prix >= 0)
+        .sort((a, b) => a.min - b.min);
       const charge: Record<string, unknown> = {
         slug: form.slug || slugify(form.nom),
         nom: form.nom,
@@ -159,6 +194,9 @@ export function AdminBoutiqueModule({ onDataChanged }: { onDataChanged: () => vo
           form.prix_location_jour_gnf.trim() === '' ? null : Number(form.prix_location_jour_gnf.replace(/\s/g, '')),
         vente_active: form.vente_active,
         location_active: form.location_active,
+        vierge: form.vierge,
+        disponible: form.disponible,
+        tarifs: paliers.length > 0 ? paliers : null,
         publie: form.publie,
       };
       if (form.position.trim() !== '') charge.position = Number(form.position);
@@ -243,6 +281,66 @@ export function AdminBoutiqueModule({ onDataChanged }: { onDataChanged: () => vo
       setErreur(err instanceof Error ? err.message : 'Enregistrement impossible.');
     } finally {
       setEnCours(false);
+    }
+  };
+
+  /** Génère un CSV prérempli (un palier par ligne) depuis le catalogue courant. */
+  const exporterModeleCsv = () => {
+    const lignes: string[] = ['slug;quantite_min;quantite_max;prix_achat_gnf;prix_location_jour_gnf'];
+    for (const produit of produits) {
+      const loc =
+        produit.prix_location_jour_gnf === null || produit.prix_location_jour_gnf === undefined
+          ? ''
+          : String(produit.prix_location_jour_gnf);
+      if (produit.tarifs && produit.tarifs.length > 0) {
+        produit.tarifs.forEach((palier, i) => {
+          lignes.push(
+            [
+              produit.slug,
+              palier.min,
+              palier.max === null ? '' : palier.max,
+              palier.prix,
+              i === 0 ? loc : '',
+            ].join(';'),
+          );
+        });
+      } else if (produit.prix_achat_gnf !== null && produit.prix_achat_gnf !== undefined) {
+        lignes.push([produit.slug, 1, '', produit.prix_achat_gnf, loc].join(';'));
+      } else if (loc !== '') {
+        lignes.push([produit.slug, 1, '', '', loc].join(';'));
+      }
+    }
+    const blob = new Blob(['\uFEFF' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = 'grille-tarifs-concam.csv';
+    lien.click();
+    URL.revokeObjectURL(url);
+    ecrireNotice('Modèle CSV téléchargé — complétez les paliers puis importez-le.');
+  };
+
+  const importerCsv = async (fichier: File | null) => {
+    if (!fichier) return;
+    setImportEnCours(true);
+    setErreur('');
+    setResultatImport(null);
+    try {
+      const donnees = new FormData();
+      donnees.append('fichier', fichier);
+      const res = await apiFetch<{
+        lignes_lues: number;
+        produits_mis_a_jour: Array<{ slug: string; paliers: number }>;
+        erreurs: string[];
+      }>('/api/admin/boutique/import-tarifs', { method: 'POST', body: donnees });
+      setResultatImport(res);
+      ecrireNotice(`Import terminé : ${res.produits_mis_a_jour.length} produit(s) mis à jour.`);
+      await charger();
+      onDataChanged();
+    } catch (err) {
+      setErreur(err instanceof Error ? err.message : 'Import impossible.');
+    } finally {
+      setImportEnCours(false);
     }
   };
 
@@ -388,6 +486,8 @@ export function AdminBoutiqueModule({ onDataChanged }: { onDataChanged: () => vo
               {[
                 { id: 'vente_active' as const, label: 'En vente' },
                 { id: 'location_active' as const, label: 'En location' },
+                { id: 'vierge' as const, label: 'Vierge (sans marquage)' },
+                { id: 'disponible' as const, label: 'Disponible (sinon rupture)' },
                 { id: 'publie' as const, label: 'Publié' },
               ].map((t) => (
                 <label key={t.id} className="inline-flex items-center gap-2 text-sm font-semibold text-[#1A1A1A] cursor-pointer">
@@ -402,6 +502,92 @@ export function AdminBoutiqueModule({ onDataChanged }: { onDataChanged: () => vo
               ))}
             </div>
           </div>
+
+          {form.vente_active && (
+            <div className="rounded-lg border border-black/10 bg-[#F4F3F3]/60 p-4">
+              <div className="flex items-center justify-between gap-3 mb-2.5">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#1A1A1A]/70">
+                    Grille dégressive (façon Alibaba) — facultative
+                  </p>
+                  <p className="text-[11px] text-[#1A1A1A]/60 mt-0.5">
+                    Ex. : 1 → 25 000 · 50 → 22 500 · 100 → 20 000 GNF. Champ « max » vide = illimité.
+                    Laisser la grille vide pour appliquer un prix unique.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, paliers: [...f.paliers, { min: '', max: '', prix: '' }] }))}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-[#1A1A1A] hover:bg-[#B01E23] rounded-md cursor-pointer shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  Palier
+                </button>
+              </div>
+              {form.paliers.length > 0 && (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-12 gap-2 text-[10px] font-bold uppercase tracking-wider text-[#1A1A1A]/55">
+                    <span className="col-span-3">Quantité min.</span>
+                    <span className="col-span-3">Quantité max (vide = ∞)</span>
+                    <span className="col-span-4">Prix unitaire GNF</span>
+                    <span className="col-span-2" />
+                  </div>
+                  {form.paliers.map((palier, idx) => (
+                    <div key={`palier-${idx}`} className="grid grid-cols-12 gap-2 items-center">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={palier.min}
+                        onChange={(e) =>
+                          setForm((f) => ({
+                            ...f,
+                            paliers: f.paliers.map((p2, i2) => (i2 === idx ? { ...p2, min: e.target.value } : p2)),
+                          }))
+                        }
+                        aria-label={`Quantité minimum du palier ${idx + 1}`}
+                        className="col-span-3 rounded-md border border-black/15 px-2.5 py-2 text-sm tabular-nums bg-white"
+                      />
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={palier.max}
+                        onChange={(e) =>
+                          setForm((f) => ({
+                            ...f,
+                            paliers: f.paliers.map((p2, i2) => (i2 === idx ? { ...p2, max: e.target.value } : p2)),
+                          }))
+                        }
+                        aria-label={`Quantité maximum du palier ${idx + 1} (vide pour illimité)`}
+                        placeholder="∞"
+                        className="col-span-3 rounded-md border border-black/15 px-2.5 py-2 text-sm tabular-nums bg-white"
+                      />
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={palier.prix}
+                        onChange={(e) =>
+                          setForm((f) => ({
+                            ...f,
+                            paliers: f.paliers.map((p2, i2) => (i2 === idx ? { ...p2, prix: e.target.value } : p2)),
+                          }))
+                        }
+                        aria-label={`Prix unitaire du palier ${idx + 1}`}
+                        className="col-span-4 rounded-md border border-black/15 px-2.5 py-2 text-sm tabular-nums bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setForm((f) => ({ ...f, paliers: f.paliers.filter((_, i2) => i2 !== idx) }))}
+                        aria-label={`Retirer le palier ${idx + 1}`}
+                        className="col-span-2 w-8 h-8 rounded-md inline-flex items-center justify-center text-[#B01E23] hover:bg-[#B01E23]/10 cursor-pointer justify-self-end"
+                      >
+                        <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-3 pt-2 border-t border-black/8">
             <button
@@ -594,6 +780,73 @@ export function AdminBoutiqueModule({ onDataChanged }: { onDataChanged: () => vo
             </table>
           </div>
         )}
+      </section>
+
+      {/* GRILLES TARIFAIRES — IMPORT CSV */}
+      <section className="rounded-xl border border-black/10 bg-white overflow-hidden">
+        <div className="px-5 py-4 border-b border-black/8">
+          <h2 className="font-display text-lg font-bold text-[#1A1A1A] flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-lg bg-[#B01E23]/10 text-[#B01E23] inline-flex items-center justify-center">
+              <FileUp className="w-4.5 h-4.5" strokeWidth={1.5} />
+            </span>
+            Grilles tarifaires — import CSV
+          </h2>
+        </div>
+        <div className="p-5 space-y-3">
+          <p className="text-sm text-[#1A1A1A]/75 leading-relaxed">
+            Renseignez toutes vos grilles dégressives dans un fichier CSV puis importez-le : les
+            tarifs s’appliquent immédiatement sur le site. Colonnes attendues (séparateur{' '}
+            <code className="font-mono-tabular bg-[#F4F3F3] px-1 rounded">;</code>) :{' '}
+            <code className="font-mono-tabular text-xs bg-[#F4F3F3] px-1 rounded">
+              slug;quantite_min;quantite_max;prix_achat_gnf;prix_location_jour_gnf
+            </code>{' '}
+            — une ligne par palier, « quantite_max » vide pour illimité, colonne location facultative.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={exporterModeleCsv}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#1A1A1A] bg-[#F4F3F3] hover:bg-black/10 rounded-md cursor-pointer"
+            >
+              <FileDown className="w-4 h-4" strokeWidth={1.5} />
+              Exporter le modèle CSV
+            </button>
+            <label className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-white bg-[#B01E23] hover:bg-[#7A1A1E] rounded-md cursor-pointer">
+              <FileUp className="w-4 h-4" strokeWidth={1.5} />
+              {importEnCours ? 'Import…' : 'Importer un CSV'}
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(e) => {
+                  const fichier = e.target.files?.[0] ?? null;
+                  e.target.value = '';
+                  importerCsv(fichier);
+                }}
+              />
+            </label>
+          </div>
+          {resultatImport && (
+            <div className="rounded-md border border-black/10 bg-[#F4F3F3]/70 p-3.5 text-sm space-y-1.5">
+              <p className="font-semibold text-[#1A1A1A]">
+                {resultatImport.lignes_lues} ligne(s) lue(s) · {resultatImport.produits_mis_a_jour.length} produit(s)
+                mis à jour
+              </p>
+              {resultatImport.produits_mis_a_jour.length > 0 && (
+                <p className="text-xs text-[#1A1A1A]/70">
+                  {resultatImport.produits_mis_a_jour.map((pj) => `${pj.slug} (${pj.paliers} paliers)`).join(' · ')}
+                </p>
+              )}
+              {resultatImport.erreurs.length > 0 && (
+                <ul className="text-xs text-[#B01E23] list-disc pl-4">
+                  {resultatImport.erreurs.map((err, i) => (
+                    <li key={i}>{err}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* LIVRAISON */}

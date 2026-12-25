@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ArrowRight, Minus, Plus, ShoppingBag, Store, Truck, X } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { commandeSchema } from '../shared/schemas';
+import { prixUnitaireAchat, prixAchatDepart } from '../shared/utils';
 import { ResilientImage } from '../components/ConcamMotifs';
 import { RevealOnScroll } from '../components/MotionPrimitives';
 import type { BoutiqueConfig, Produit } from '../types';
@@ -66,9 +67,13 @@ export function ProduitsPage() {
 
   const produitActif = produitCommande;
   const prixUnitaire = produitActif
-    ? (mode === 'achat' ? produitActif.prix_achat_gnf : produitActif.prix_location_jour_gnf) ?? 0
+    ? (mode === 'achat'
+        ? prixUnitaireAchat(produitActif, quantite) ?? 0
+        : produitActif.prix_location_jour_gnf ?? 0)
     : 0;
   const multiplicite = mode === 'achat' ? quantite : jours;
+  const paliers = mode === 'achat' && produitActif ? [...produitActif.tarifs].sort((a, b) => a.min - b.min) : [];
+  const palierActif = paliers.find((p) => quantite >= p.min && (p.max === null || quantite <= p.max));
   const sousTotal = prixUnitaire * multiplicite;
   const zoneChoisie = zonesLivraison.find((z) => z.nom === zone) ?? null;
   const fraisLivraison = zoneChoisie?.tarif_gnf ?? 0;
@@ -164,7 +169,10 @@ export function ProduitsPage() {
           <p className="mt-3 text-sm sm:text-base text-white/85 max-w-3xl leading-relaxed">
             Le matériel de communication CONCAM est disponible à l’achat ou en location journalière :
             roll-ups, oriflammes, barnums, comptoirs, photocalls, stands et objets publicitaires.
-            Livraison partout en Guinée, installation par nos équipes pour les locations.
+            Livraison partout en Guinée, installation par nos équipes pour les locations.{' '}
+            <strong className="font-semibold text-white">Les produits vendus sont livrés vierges</strong>{' '}
+            (sans marquage, sans logo), prêts à recevoir votre identité — le marquage est réalisé
+            par nos ateliers sur simple demande.
           </p>
           <div className="mt-5 inline-flex items-center gap-2 text-xs text-white/70 border border-white/20 rounded-md px-3 py-2">
             <Truck className="w-4 h-4 shrink-0" strokeWidth={1.5} />
@@ -233,7 +241,9 @@ export function ProduitsPage() {
                 <RevealOnScroll
                   key={produit.id}
                   delay={(idx % 3) * 0.05}
-                  className="group relative flex flex-col rounded-xl border border-black/10 bg-white overflow-hidden card-lift"
+                  className={`group relative flex flex-col rounded-xl border border-black/10 bg-white overflow-hidden card-lift ${
+                    produit.disponible ? '' : 'opacity-80'
+                  }`}
                 >
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#F4F3F3]">
                     <ResilientImage
@@ -244,12 +254,22 @@ export function ProduitsPage() {
                     <div className="absolute top-3 left-3 flex flex-wrap gap-1.5 z-10">
                       {produit.vente_active && (
                         <span className="rounded bg-white/95 px-2 py-1 text-[10px] font-bold text-[#1A1A1A] border border-black/10">
-                          Vente · {produit.prix_achat_gnf !== null ? formatGnf(produit.prix_achat_gnf) : 'sur devis'}
+                          Vente · {prixAchatDepart(produit) !== null ? `à partir de ${formatGnf(prixAchatDepart(produit)!)}` : 'sur devis'}
                         </span>
                       )}
                       {produit.location_active && (
                         <span className="rounded bg-[#B01E23] px-2 py-1 text-[10px] font-bold text-white">
                           Location · {produit.prix_location_jour_gnf !== null ? `${formatGnf(produit.prix_location_jour_gnf)}/j` : 'sur devis'}
+                        </span>
+                      )}
+                      {produit.vierge && (
+                        <span className="rounded bg-[#F2E9D5] px-2 py-1 text-[10px] font-bold text-[#1A1A1A] border border-black/10">
+                          Vierge · prêt à marquer
+                        </span>
+                      )}
+                      {!produit.disponible && (
+                        <span className="rounded bg-[#1A1A1A] px-2 py-1 text-[10px] font-bold text-white">
+                          Rupture de stock
                         </span>
                       )}
                     </div>
@@ -268,7 +288,8 @@ export function ProduitsPage() {
                         <button
                           type="button"
                           onClick={() => ouvrirCommande(produit, 'achat')}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-[#B01E23] hover:bg-[#7A1A1E] rounded-md transition-colors cursor-pointer"
+                          disabled={!produit.disponible}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold text-white bg-[#B01E23] hover:bg-[#7A1A1E] rounded-md transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           <ShoppingBag className="w-3.5 h-3.5" strokeWidth={1.5} />
                           Acheter
@@ -278,7 +299,8 @@ export function ProduitsPage() {
                         <button
                           type="button"
                           onClick={() => ouvrirCommande(produit, 'location')}
-                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#1A1A1A] bg-[#F4F3F3] hover:bg-black/10 rounded-md transition-colors cursor-pointer"
+                          disabled={!produit.disponible}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-bold text-[#1A1A1A] bg-[#F4F3F3] hover:bg-black/10 rounded-md transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                           Louer / jour
                         </button>
@@ -411,9 +433,34 @@ export function ProduitsPage() {
                       Location / jour
                     </button>
                   </div>
+                  {paliers.length > 0 && (
+                    <div className="mb-3 rounded-lg border border-black/10 bg-white overflow-hidden">
+                      <p className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#1A1A1A]/60 bg-[#F4F3F3]">
+                        Grille dégressive — plus vous prenez, moins ça coûte
+                      </p>
+                      <table className="w-full text-xs tabular-nums">
+                        <tbody>
+                          {paliers.map((palier, i) => {
+                            const actif = palierActif && palierActif.min === palier.min && palierActif.max === palier.max;
+                            const borne = palier.max === null ? `≥ ${palier.min}` : `${palier.min} – ${palier.max}`;
+                            return (
+                              <tr key={`${palier.min}-${i}`} className={actif ? 'bg-[#B01E23]/10' : ''}>
+                                <td className={`px-3 py-1.5 font-semibold ${actif ? 'text-[#B01E23]' : 'text-[#1A1A1A]/75'}`}>
+                                  {borne} unité{palier.min > 1 ? 's' : ''}
+                                </td>
+                                <td className={`px-3 py-1.5 text-right font-bold ${actif ? 'text-[#B01E23]' : 'text-[#1A1A1A]'}`}>
+                                  {formatGnf(palier.prix)} / unité
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                   <div className="text-sm space-y-1 tabular-nums text-[#1A1A1A]/85">
                     <p className="flex justify-between">
-                      <span>{mode === 'achat' ? 'Prix unitaire' : 'Tarif journalier'}</span>
+                      <span>{mode === 'achat' ? 'Prix unitaire (dégressif)' : 'Tarif journalier'}</span>
                       <span className="font-semibold">{formatGnf(prixUnitaire)}</span>
                     </p>
                     <p className="flex justify-between">

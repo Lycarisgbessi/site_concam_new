@@ -214,6 +214,12 @@ export interface ChatbotConfig {
   qas: ChatbotQaItem[];
 }
 
+export interface PalierTarifaire {
+  min: number;
+  max: number | null;
+  prix: number;
+}
+
 export interface Produit {
   id: string;
   slug: string;
@@ -223,8 +229,11 @@ export interface Produit {
   media: MediaAsset | null;
   prix_achat_gnf: number | null;
   prix_location_jour_gnf: number | null;
+  tarifs: PalierTarifaire[];
   vente_active: boolean;
   location_active: boolean;
+  vierge: boolean;
+  disponible: boolean;
   position: number;
   publie?: boolean;
 }

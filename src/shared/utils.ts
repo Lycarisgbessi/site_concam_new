@@ -397,3 +397,41 @@ export function matchChatbotReply(
 }
 
 
+/**
+ * Prix unitaire d'achat selon la quantité (grilles dégressives façon Alibaba).
+ * Cherche le palier où min ≤ quantité ≤ max (max absent = illimité) ; si la quantité
+ * dépasse tous les paliers bornés, le palier le plus avantageux s'applique.
+ * Repli : prix d'achat de base si aucune grille n'est définie.
+ */
+export function prixUnitaireAchat(
+  produit: {
+    prix_achat_gnf?: number | null;
+    tarifs?: Array<{ min: number; max?: number | null; prix: number }> | null;
+  },
+  quantite: number,
+): number | null {
+  const paliers = (produit.tarifs ?? []).filter((t) => Number.isFinite(t.prix) && t.prix >= 0);
+  if (paliers.length > 0) {
+    const tries = [...paliers].sort((a, b) => a.min - b.min);
+    for (const palier of tries) {
+      const maxOk = palier.max === null || palier.max === undefined || quantite <= palier.max;
+      if (quantite >= palier.min && maxOk) {
+        return palier.prix;
+      }
+    }
+    const dernier = tries[tries.length - 1];
+    return dernier.prix;
+  }
+  return produit.prix_achat_gnf ?? null;
+}
+
+/** Prix d'achat affiché « à partir de » : le palier le plus bas, sinon le prix de base. */
+export function prixAchatDepart(produit: {
+  prix_achat_gnf?: number | null;
+  tarifs?: Array<{ prix: number }> | null;
+}): number | null {
+  if (produit.tarifs && produit.tarifs.length > 0) {
+    return Math.min(...produit.tarifs.map((t) => t.prix));
+  }
+  return produit.prix_achat_gnf ?? null;
+}

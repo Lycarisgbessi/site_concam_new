@@ -33,7 +33,7 @@ const CONTACT_FALLBACK_SLIDES: HeroSlide[] = [
   {
     id: 'cnt-2',
     url: '/src/assets/photos/concam-stylos.jpg',
-    alt: 'Équipe de conseil et studio graphique CONCAM à Manquepas',
+    alt: 'Équipe de conseil et studio graphique CONCAM à Kaloum',
     type: 'image',
   },
   {
@@ -173,7 +173,7 @@ export function ContactPage({
             Parlons de votre projet
           </h1>
           <p className="mt-3 text-sm sm:text-base text-white/85 max-w-2xl mx-auto">
-            Transmettez-nous vos besoins ou contactez directement notre équipe à Manquepas, Kaloum.
+            Transmettez-nous vos besoins ou contactez directement notre équipe au carrefour Mvan, Kaloum.
           </p>
         </div>
       </section>
@@ -403,7 +403,7 @@ export function ContactPage({
                     <p className="font-semibold text-[#1A1A1A]">Adresse</p>
                     <p className="mt-0.5 leading-relaxed">
                       {contact?.adresse ??
-                        'Manquepas, à environ 50 mètres de la Pharmacie Manquepas, Commune de Kaloum, Conakry — République de Guinée'}
+                        'Carrefour Mvan, Commune de Kaloum, Conakry — République de Guinée'}
                     </p>
                   </div>
                 </div>
@@ -484,15 +484,15 @@ export function ContactPage({
               </div>
             </div>
 
-            {/* Plan d'accès intégré Kaloum / Manquepas */}
+            {/* Plan d'accès intégré Kaloum / Carrefour Mvan */}
             <div className="bg-white rounded-2xl border border-black/10 overflow-hidden">
               <div className="p-5 border-b border-black/8 flex items-center justify-between gap-2">
                 <div>
                   <h3 className="font-display text-sm font-bold text-[#1A1A1A]">
-                    Plan d’accès — Manquepas, Kaloum
+                    Plan d’accès — Carrefour Mvan, Kaloum
                   </h3>
                   <p className="text-xs text-[#1A1A1A]/65">
-                    {contact?.repere_carte ?? 'À 50 m de la Pharmacie Manquepas, Conakry'}
+                    {contact?.repere_carte ?? 'Au carrefour Mvan, Kaloum — Conakry'}
                   </p>
                 </div>
                 <a
@@ -514,7 +514,7 @@ export function ContactPage({
                     <MapPin className="w-5 h-5" />
                   </div>
                   <p className="font-display text-sm font-bold text-[#1A1A1A]">
-                    CONCAM SARL · Manquepas
+                    CONCAM SARL · Carrefour Mvan
                   </p>
                   <p className="text-xs text-[#1A1A1A]/70 mt-0.5 tabular-nums">
                     Kaloum, Conakry · {contact?.latitude?.toFixed(4) ?? '9.5092'}° N, {contact?.longitude?.toFixed(4) ?? '-13.7122'}° O

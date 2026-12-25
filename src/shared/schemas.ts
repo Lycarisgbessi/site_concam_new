@@ -208,6 +208,12 @@ export const chatbotConfigSchema = z.object({
   qas: z.array(chatbotQaItemSchema).max(100),
 });
 
+export const palierTarifaireSchema = z.object({
+  min: z.number().int('Le minimum de palier doit être un entier.').min(1, 'Le minimum de palier est 1.').max(1_000_000),
+  max: z.number().int('Le maximum de palier doit être un entier.').min(1).max(1_000_000).nullable().optional(),
+  prix: z.number().int('Le prix du palier doit être un entier.').min(0).max(999_999_999_999),
+});
+
 export const produitInputSchema = z.object({
   slug: z
     .string()
@@ -223,6 +229,9 @@ export const produitInputSchema = z.object({
   prix_location_jour_gnf: z.number().int('Le tarif de location doit être un entier.').min(0).max(999_999_999_999).nullable().optional(),
   vente_active: z.boolean().optional(),
   location_active: z.boolean().optional(),
+  vierge: z.boolean().optional(),
+  disponible: z.boolean().optional(),
+  tarifs: z.array(palierTarifaireSchema).max(10).optional(),
   position: z.number().int().min(0).optional(),
   publie: z.boolean().optional(),
 });

@@ -108,7 +108,7 @@ export function ServiceFamilyPage({
           to="/services"
           className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-[#B01E23] rounded-md"
         >
-          Retour aux 7 familles
+          Retour aux 10 familles
         </Link>
       </div>
     );

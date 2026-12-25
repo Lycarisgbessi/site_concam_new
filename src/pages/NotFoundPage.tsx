@@ -21,7 +21,7 @@ export function NotFoundPage() {
           Cette page est introuvable
         </h1>
         <p className="mt-3 text-sm sm:text-base text-[#1A1A1A]/75 leading-relaxed">
-          La page demandée a peut-être été déplacée ou l’adresse saisie est incomplète. Retrouvez l’ensemble de nos 7 familles de services ou revenez à l’accueil.
+          La page demandée a peut-être été déplacée ou l’adresse saisie est incomplète. Retrouvez l’ensemble de nos 10 familles de services ou revenez à l’accueil.
         </p>
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link

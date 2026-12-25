@@ -34,6 +34,7 @@ import {
   checkRateLimit,
   formatCsvMessages,
   slugify,
+  prixUnitaireAchat,
   validateUploadFile,
   type ContactMessageExportRow,
 } from '../src/shared/utils.js';
@@ -41,6 +42,7 @@ import {
   clearSessionCookie,
   commandeRateBucket,
   contactRateBucket,
+  visiteRateBucket,
   dispatchTransactionalEmail,
   hashPasswordArgon2id,
   logAudit,
@@ -65,6 +67,11 @@ const uploadContact = multer({
 const uploadMedia = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 100 * 1024 * 1024 },
+});
+
+const uploadCsv = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
 });
 
 function getClientIp(req: express.Request): string {
@@ -504,7 +511,27 @@ export function createApiRouter(): Router {
   // ==========================================
   // BOUTIQUE : produits en vente / location + commandes (public)
   // ==========================================
-  function enrichirProduit(r: Record<string, unknown>, mediaMap: MediaMap): Produit {
+  function normaliserTarifs(brut: unknown): Array<{ min: number; max: number | null; prix: number }> {
+  let valeur = brut;
+  // Certaines écritures historiques ont double-encodé la grille (chaîne JSON dans un JSONB).
+  if (typeof valeur === 'string') {
+    try {
+      valeur = JSON.parse(valeur);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(valeur)) return [];
+  return (valeur as Array<Record<string, unknown>>)
+    .map((t) => ({
+      min: Number(t.min),
+      max: t.max === null || t.max === undefined ? null : Number(t.max),
+      prix: Number(t.prix),
+    }))
+    .filter((t) => Number.isFinite(t.min) && Number.isFinite(t.prix) && t.prix >= 0);
+}
+
+function enrichirProduit(r: Record<string, unknown>, mediaMap: MediaMap): Produit {
     const media = r.media_id ? mediaMap.get(String(r.media_id)) ?? null : null;
     const mediaAsset = media ? { ...media, type: media.type === 'video' ? ('video' as const) : ('image' as const) } : null;
     return {
@@ -521,6 +548,9 @@ export function createApiRouter(): Router {
           : Number(r.prix_location_jour_gnf),
       vente_active: Number(r.vente_active) === 1,
       location_active: Number(r.location_active) === 1,
+      vierge: Number(r.vierge ?? 0) === 1,
+      disponible: Number(r.disponible ?? 1) === 1,
+      tarifs: normaliserTarifs(r.tarifs_json),
       position: Number(r.position),
       publie: Number(r.publie) === 1,
     };
@@ -541,7 +571,7 @@ export function createApiRouter(): Router {
     const mediaMap = await getMediaMap();
     const rows = (await db.all(
       `SELECT id, slug, nom, description, famille_slug, media_id, prix_achat_gnf, prix_location_jour_gnf,
-              vente_active, location_active, position, publie
+              tarifs_json, vente_active, location_active, vierge, disponible, position, publie
        FROM produit
        WHERE deleted_at IS NULL AND publie = 1
        ORDER BY position ASC, nom ASC`,
@@ -572,14 +602,31 @@ export function createApiRouter(): Router {
       nom: string;
       prix_achat_gnf: string | number | null;
       prix_location_jour_gnf: string | number | null;
-    }>('SELECT id, nom, prix_achat_gnf, prix_location_jour_gnf FROM produit WHERE id = $1 AND deleted_at IS NULL AND publie = 1', [
-      d.produit_id,
-    ]);
+      tarifs_json: unknown;
+      disponible: number;
+    }>(
+      'SELECT id, nom, prix_achat_gnf, prix_location_jour_gnf, tarifs_json, disponible FROM produit WHERE id = $1 AND deleted_at IS NULL AND publie = 1',
+      [d.produit_id],
+    );
     if (!produitRow) {
       res.status(404).json({ error: 'Produit introuvable ou momentanément indisponible.' });
       return;
     }
-    const prixUnitaireBrut = d.type === 'achat' ? produitRow.prix_achat_gnf : produitRow.prix_location_jour_gnf;
+    if (Number(produitRow.disponible ?? 1) !== 1) {
+      res.status(400).json({ error: 'Ce produit est momentanément en rupture de stock. Merci de revenir plus tard.' });
+      return;
+    }
+    const quantiteRecherchee = d.type === 'achat' ? d.quantite! : 1;
+    const prixUnitaireBrut =
+      d.type === 'achat'
+        ? prixUnitaireAchat(
+            {
+              prix_achat_gnf: produitRow.prix_achat_gnf === null ? null : Number(produitRow.prix_achat_gnf),
+              tarifs: normaliserTarifs(produitRow.tarifs_json),
+            },
+            quantiteRecherchee,
+          )
+        : produitRow.prix_location_jour_gnf;
     if (prixUnitaireBrut === null || prixUnitaireBrut === undefined) {
       res.status(400).json({
         error: d.type === 'achat' ? 'Ce produit n’est pas proposé à la vente.' : 'Ce produit n’est pas proposé à la location.',
@@ -636,6 +683,38 @@ export function createApiRouter(): Router {
       frais_livraison: zone.tarif_gnf,
       message: 'Votre commande a bien été enregistrée. Nos conseillers vous contactent pour la confirmer.',
     });
+  }));
+
+  // ==========================================
+  // STATISTIQUES DE VISITE : trace anonyme et légère de chaque page vue
+  // ==========================================
+  router.post('/statistiques', ah(async (req, res) => {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(visiteRateBucket, ip, 120, 10 * 60 * 1000);
+    if (!rl.allowed) {
+      res.status(204).end();
+      return;
+    }
+    const corps = req.body as { chemin?: unknown; referrer?: unknown; sessionId?: unknown; appareil?: unknown };
+    const chemin = typeof corps.chemin === 'string' ? corps.chemin : '';
+    if (!chemin.startsWith('/') || chemin.startsWith('/admin') || chemin.length > 200) {
+      res.status(204).end();
+      return;
+    }
+    const referrer = typeof corps.referrer === 'string' ? corps.referrer.slice(0, 300) : '';
+    const sessionId = typeof corps.sessionId === 'string' ? corps.sessionId.slice(0, 64) : '';
+    const appareilBrut = typeof corps.appareil === 'string' ? corps.appareil : 'ordinateur';
+    const appareil = ['mobile', 'tablette', 'ordinateur'].includes(appareilBrut) ? appareilBrut : 'ordinateur';
+    try {
+      await db.run(
+        `INSERT INTO statistique_visite (id, chemin, referrer, session_id, appareil, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [crypto.randomUUID(), chemin, referrer, sessionId, appareil, nowIso()],
+      );
+    } catch {
+      // la traçabilité ne doit jamais casser la navigation du visiteur
+    }
+    res.status(204).end();
   }));
 
   // ==========================================
@@ -2033,7 +2112,7 @@ export function createApiRouter(): Router {
     const mediaMap = await getMediaMap();
     const rows = (await db.all(
       `SELECT id, slug, nom, description, famille_slug, media_id, prix_achat_gnf, prix_location_jour_gnf,
-              vente_active, location_active, position, publie, deleted_at
+              tarifs_json, vente_active, location_active, vierge, disponible, position, publie, deleted_at
        FROM produit WHERE deleted_at IS NULL ORDER BY position ASC, nom ASC`,
     )) as Array<Record<string, unknown>>;
     res.json({ produits: rows.map((r) => enrichirProduit(r, mediaMap)) });
@@ -2059,8 +2138,9 @@ export function createApiRouter(): Router {
     const id = crypto.randomUUID();
     await db.run(
       `INSERT INTO produit (id, slug, nom, description, famille_slug, media_id, prix_achat_gnf,
-          prix_location_jour_gnf, vente_active, location_active, position, publie, deleted_at, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NULL, $13, $13)`,
+          prix_location_jour_gnf, tarifs_json, vente_active, location_active, vierge, disponible,
+          position, publie, deleted_at, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NULL, $16, $16)`,
       [
         id,
         d.slug,
@@ -2070,8 +2150,11 @@ export function createApiRouter(): Router {
         d.media_id ?? null,
         d.prix_achat_gnf ?? null,
         d.prix_location_jour_gnf ?? null,
+        d.tarifs && d.tarifs.length > 0 ? JSON.stringify(d.tarifs) : null,
         (d.vente_active ?? true) ? 1 : 0,
         (d.location_active ?? false) ? 1 : 0,
+        (d.vierge ?? false) ? 1 : 0,
+        (d.disponible ?? true) ? 1 : 0,
         position,
         (d.publie ?? true) ? 1 : 0,
         nowIso(),
@@ -2108,9 +2191,9 @@ export function createApiRouter(): Router {
     const d = parsed.data;
     await db.run(
       `UPDATE produit SET slug = $1, nom = $2, description = $3, famille_slug = $4, media_id = $5,
-          prix_achat_gnf = $6, prix_location_jour_gnf = $7, vente_active = $8, location_active = $9,
-          position = $10, publie = $11, updated_at = $12
-       WHERE id = $13`,
+          prix_achat_gnf = $6, prix_location_jour_gnf = $7, tarifs_json = $8, vente_active = $9,
+          location_active = $10, vierge = $11, disponible = $12, position = $13, publie = $14, updated_at = $15
+       WHERE id = $16`,
       [
         d.slug ?? String(existant.slug),
         d.nom ?? String(existant.nom),
@@ -2125,6 +2208,13 @@ export function createApiRouter(): Router {
           : d.prix_location_jour_gnf,
         d.vente_active === undefined ? Number(existant.vente_active) : d.vente_active ? 1 : 0,
         d.location_active === undefined ? Number(existant.location_active) : d.location_active ? 1 : 0,
+        d.tarifs === undefined
+          ? (existant.tarifs_json ?? null)
+          : d.tarifs && d.tarifs.length > 0
+            ? JSON.stringify(d.tarifs)
+            : null,
+        d.vierge === undefined ? Number(existant.vierge ?? 0) : d.vierge ? 1 : 0,
+        d.disponible === undefined ? Number(existant.disponible ?? 1) : d.disponible ? 1 : 0,
         d.position ?? Number(existant.position),
         d.publie === undefined ? Number(existant.publie) : d.publie ? 1 : 0,
         nowIso(),
@@ -2236,6 +2326,188 @@ export function createApiRouter(): Router {
       details: { zones: parsed.data.zones_livraison.length },
     });
     res.json({ config: parsed.data });
+  }));
+
+  // Import CSV des grilles tarifaires dégressives : chaque ligne définit un palier
+  // (slug;quantite_min;quantite_max;prix_achat_gnf;prix_location_jour_gnf) — quantite_max
+  // vide = illimité. Les paliers sont regroupés par produit puis écrits en base.
+  router.post('/admin/boutique/import-tarifs', requireAuth, uploadCsv.single('fichier'), ah(async (req: AuthenticatedRequest, res) => {
+    if (!req.file) {
+      res.status(400).json({ error: 'Aucun fichier CSV reçu (champ attendu : « fichier »).' });
+      return;
+    }
+    const texte = req.file.buffer.toString('utf8').replace(/^\uFEFF/, '');
+    const lignes = texte.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
+    if (lignes.length === 0) {
+      res.status(400).json({ error: 'Le fichier CSV est vide.' });
+      return;
+    }
+
+    const separateur = (lignes[0].match(/;/g)?.length ?? 0) >= (lignes[0].match(/,/g)?.length ?? 0) ? ';' : ',';
+    const entetes = lignes[0].split(separateur).map((h) => h.trim().toLowerCase());
+    const idxSlug = entetes.indexOf('slug');
+    const idxMin = entetes.indexOf('quantite_min');
+    const idxMax = entetes.indexOf('quantite_max');
+    const idxPrixAchat = entetes.indexOf('prix_achat_gnf');
+    const idxPrixLocation = entetes.indexOf('prix_location_jour_gnf');
+    if (idxSlug < 0 || idxMin < 0 || idxPrixAchat < 0) {
+      res.status(400).json({
+        error: 'Entêtes CSV invalides. Colonnes attendues : slug;quantite_min;quantite_max;prix_achat_gnf;prix_location_jour_gnf',
+      });
+      return;
+    }
+
+    const grilles = new Map<string, Array<{ min: number; max: number | null; prix: number }>>();
+    const locations = new Map<string, number>();
+    const erreurs: string[] = [];
+    let lignesLues = 0;
+
+    for (let i = 1; i < lignes.length; i++) {
+      const cellules = lignes[i].split(separateur).map((c) => c.trim());
+      const slug = cellules[idxSlug] ?? '';
+      if (!slug) {
+        erreurs.push(`Ligne ${i + 1} : slug manquant.`);
+        continue;
+      }
+      const min = Number(cellules[idxMin]);
+      const prixAchat = Number((cellules[idxPrixAchat] ?? '').replace(/\s/g, ''));
+      if (!Number.isFinite(min) || min < 1 || !Number.isFinite(prixAchat) || prixAchat < 0) {
+        erreurs.push(`Ligne ${i + 1} (${slug}) : quantite_min ou prix_achat_gnf invalide.`);
+        continue;
+      }
+      const maxBrut = idxMax >= 0 ? (cellules[idxMax] ?? '').replace(/\s/g, '') : '';
+      const max = maxBrut === '' ? null : Number(maxBrut);
+      if (max !== null && (!Number.isFinite(max) || max < min)) {
+        erreurs.push(`Ligne ${i + 1} (${slug}) : quantite_max doit être ≥ quantite_min (ou vide = illimité).`);
+        continue;
+      }
+      if (idxPrixLocation >= 0) {
+        const locBrut = (cellules[idxPrixLocation] ?? '').replace(/\s/g, '');
+        if (locBrut !== '' && Number.isFinite(Number(locBrut))) {
+          locations.set(slug, Number(locBrut));
+        }
+      }
+      const grille = grilles.get(slug) ?? [];
+      grille.push({ min, max, prix: prixAchat });
+      grilles.set(slug, grille);
+      lignesLues += 1;
+    }
+
+    const produitsMisAJour: Array<{ slug: string; paliers: number }> = [];
+    for (const [slug, grille] of grilles) {
+      const grilleTriee = [...grille].sort((a, b) => a.min - b.min);
+      const palierBase = grilleTriee.find((p) => p.min === 1);
+      const produit = await db.one<{ id: string }>('SELECT id FROM produit WHERE slug = $1 AND deleted_at IS NULL', [slug]);
+      if (!produit) {
+        erreurs.push(`Produit introuvable : ${slug}`);
+        continue;
+      }
+      const locTarif = locations.get(slug);
+      await db.run(
+        `UPDATE produit SET tarifs_json = $1,
+            prix_achat_gnf = $2,
+            prix_location_jour_gnf = $3,
+            updated_at = $4
+         WHERE id = $5`,
+        [
+          JSON.stringify(grilleTriee),
+          palierBase ? palierBase.prix : null,
+          locTarif ?? null,
+          nowIso(),
+          produit.id,
+        ],
+      );
+      produitsMisAJour.push({ slug, paliers: grilleTriee.length });
+    }
+
+    await logAudit({
+      utilisateurId: req.adminUser!.sub,
+      utilisateurNom: req.adminUser!.nom,
+      action: 'modification',
+      entite: 'produit',
+      entiteId: 'import-csv-tarifs',
+      details: { lignesLues, produits: produitsMisAJour.length },
+    });
+
+    res.json({ lignes_lues: lignesLues, produits_mis_a_jour: produitsMisAJour, erreurs });
+  }));
+
+  // ==========================================
+  // MODULE 11 : STATISTIQUES DE VISITE
+  // ==========================================
+  router.get('/admin/statistiques', requireAuth, ah(async (req, res) => {
+    const joursBrut = Number(req.query.jours ?? 7);
+    const jours = [7, 30, 90].includes(joursBrut) ? joursBrut : 7;
+    const depuis = new Date(Date.now() - jours * 24 * 60 * 60 * 1000).toISOString();
+
+    const total30 = (await db.one<{ c: string }>(
+      "SELECT COUNT(*) AS c FROM statistique_visite WHERE created_at >= NOW() - INTERVAL '30 days'",
+    ))?.c ?? '0';
+    const aujourdhui = (await db.one<{ c: string }>(
+      'SELECT COUNT(*) AS c FROM statistique_visite WHERE created_at >= CURRENT_DATE',
+    ))?.c ?? '0';
+    const hier = (await db.one<{ c: string }>(
+      "SELECT COUNT(*) AS c FROM statistique_visite WHERE created_at >= CURRENT_DATE - INTERVAL '1 day' AND created_at < CURRENT_DATE",
+    ))?.c ?? '0';
+    const uniques30 = (await db.one<{ c: string }>(
+      "SELECT COUNT(DISTINCT session_id) AS c FROM statistique_visite WHERE created_at >= NOW() - INTERVAL '30 days' AND session_id <> ''",
+    ))?.c ?? '0';
+
+    const parChemin = (await db.all<{ chemin: string; total: string }>(
+      `SELECT chemin, COUNT(*) AS total FROM statistique_visite
+       WHERE created_at >= $1 GROUP BY chemin ORDER BY COUNT(*) DESC LIMIT 15`,
+      [depuis],
+    )) as Array<{ chemin: string; total: string }>;
+
+    const parHeure = (await db.all<{ heure: string; total: string }>(
+      `SELECT EXTRACT(HOUR FROM created_at)::int AS heure, COUNT(*) AS total
+       FROM statistique_visite WHERE created_at >= $1 GROUP BY 1 ORDER BY 1`,
+      [depuis],
+    )) as Array<{ heure: string; total: string }>;
+
+    const parJour = (await db.all<{ jour: string; total: string }>(
+      `SELECT DATE(created_at)::text AS jour, COUNT(*) AS total
+       FROM statistique_visite WHERE created_at >= $1 GROUP BY 1 ORDER BY 1`,
+      [depuis],
+    )) as Array<{ jour: string; total: string }>;
+
+    const parAppareil = (await db.all<{ appareil: string; total: string }>(
+      `SELECT appareil, COUNT(*) AS total FROM statistique_visite
+       WHERE created_at >= $1 GROUP BY appareil ORDER BY COUNT(*) DESC`,
+      [depuis],
+    )) as Array<{ appareil: string; total: string }>;
+
+    const recentes = (await db.all(
+      'SELECT chemin, referrer, session_id, appareil, created_at FROM statistique_visite ORDER BY created_at DESC LIMIT 50',
+    )) as Array<Record<string, unknown>>;
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      periode_jours: jours,
+      kpis: {
+        aujourdhui: Number(aujourdhui),
+        hier: Number(hier),
+        sept_jours: Number((await db.one<{ c: string }>(
+          "SELECT COUNT(*) AS c FROM statistique_visite WHERE created_at >= NOW() - INTERVAL '7 days'",
+        ))?.c ?? '0'),
+        trente_jours: Number(total30),
+        visiteurs_uniques_trente_jours: Number(uniques30),
+      },
+      par_chemin: parChemin.map((r) => ({ chemin: r.chemin, total: Number(r.total) })),
+      par_heure: Array.from({ length: 24 }, (_, h) => ({
+        heure: h,
+        total: Number(parHeure.find((r) => Number(r.heure) === h)?.total ?? 0),
+      })),
+      par_jour: parJour.map((r) => ({ jour: r.jour, total: Number(r.total) })),
+      par_appareil: parAppareil.map((r) => ({ appareil: r.appareil, total: Number(r.total) })),
+      recentes: recentes.map((r) => ({
+        chemin: String(r.chemin),
+        referrer: String(r.referrer ?? ''),
+        session_id: String(r.session_id ?? ''),
+        appareil: String(r.appareil),
+        created_at: String(r.created_at),
+      })),
+    });
   }));
 
   return router;

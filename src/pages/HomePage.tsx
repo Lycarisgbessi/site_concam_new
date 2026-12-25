@@ -38,8 +38,10 @@ import type {
   PageRecord,
   ParallaxVideoSectionConfig,
   PortraitFlankSlotConfig,
+  Produit,
   VitrineExperienceConfig,
 } from '../types';
+import { prixAchatDepart } from '../shared/utils';
 
 const HOME_FALLBACK_SLIDES: HeroSlide[] = [
   {
@@ -146,6 +148,7 @@ export function HomePage({
 }) {
   const [page, setPage] = useState<PageRecord | null>(null);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+  const [produitsBoutique, setProduitsBoutique] = useState<Produit[]>([]);
   const [carouselIdx, setCarouselIdx] = useState(0);
   const [carouselPaused, setCarouselPaused] = useState(false);
   const motionAllowed = useMotionAllowed();
@@ -157,6 +160,9 @@ export function HomePage({
       .catch(() => {});
     apiFetch<{ items: GalleryItem[] }>('/api/galerie')
       .then((res) => setGalleryItems(res.items.slice(0, 8)))
+      .catch(() => {});
+    apiFetch<{ produits: Produit[] }>('/api/produits')
+      .then((res) => setProduitsBoutique((res.produits ?? []).slice(0, 12)))
       .catch(() => {});
   }, []);
 
@@ -183,7 +189,7 @@ export function HomePage({
     pad?: number;
   }>) ?? [
     { valeur: 2012, prefixe: '', suffixe: '', label: 'Création de l’agence à Kaloum' },
-    { valeur: 7, prefixe: '', suffixe: '', label: 'Familles de services', pad: 2 },
+    { valeur: 10, prefixe: '', suffixe: '', label: 'Familles de services', pad: 2 },
     { valeur: 360, prefixe: '', suffixe: '°', label: 'Approche 360°' },
     { valeur: 2016, prefixe: '', suffixe: '', label: 'Démarrage des activités' },
   ];
@@ -382,14 +388,16 @@ export function HomePage({
                 Nos Services
               </span>
               <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#1A1A1A] tracking-tight">
-                Sept familles pour couvrir toute votre communication
+                Dix familles pour couvrir toute votre communication
               </h2>
             </div>
             <Link
               to="/services"
               className="inline-flex items-center gap-2 text-sm font-semibold text-[#B01E23] hover:text-[#7A1A1E] whitespace-nowrap shrink-0"
             >
-              <span>Explorer les 68 fiches détaillées</span>
+              <span className="tabular-nums">
+                Explorer les {families.reduce((acc, f) => acc + (f.sous_services_count ?? 0), 0)} fiches détaillées
+              </span>
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </Link>
           </RevealOnScroll>
@@ -659,6 +667,38 @@ export function HomePage({
         </section>
       )}
 
+      {/* S5bis. VITRINE DE LA BOUTIQUE — PRODUITS À VENDRE ET À LOUER */}
+      {produitsBoutique.length > 0 && (
+        <section className="bg-white py-20 overflow-hidden border-t border-black/8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <RevealOnScroll className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
+              <div className="max-w-2xl">
+                <span className="inline-block px-3 py-1 rounded-sm bg-[#B01E23] text-white text-xs font-bold tracking-wider uppercase mb-3">
+                  Notre boutique
+                </span>
+                <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#1A1A1A] tracking-tight">
+                  Produits à vendre et à louer
+                </h2>
+                <p className="mt-3 text-sm sm:text-base text-[#1A1A1A]/75 leading-relaxed">
+                  Roll-ups, oriflammes, barnums, comptoirs, photocalls et objets publicitaires —{' '}
+                  <strong className="font-semibold text-[#1A1A1A]">vendus vierges</strong>, prêts à
+                  recevoir votre marquage, ou disponibles en location journalière avec installation.
+                </p>
+              </div>
+              <Link
+                to="/produits"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#B01E23] hover:text-[#7A1A1E] whitespace-nowrap shrink-0"
+              >
+                <span>Visiter la boutique et commander</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+              </Link>
+            </RevealOnScroll>
+
+            <BoutiqueMarquee produits={produitsBoutique} motionAllowed={motionAllowed} />
+          </div>
+        </section>
+      )}
+
       {/* S6. BANDEAU ÉDITORIAL : MAGAZINE RÉUSSITE */}
       <section className="relative bg-white py-20 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -740,7 +780,7 @@ export function HomePage({
                 <div className="mt-6 space-y-2 text-xs sm:text-sm text-white/85">
                   <p className="flex items-center gap-2">
                     <MapPin className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                    <span>{contact?.adresse ?? 'Manquepas, à 50 m de la Pharmacie Manquepas, Kaloum, Conakry'}</span>
+                    <span>{contact?.adresse ?? 'Carrefour Mvan, Kaloum, Conakry'}</span>
                   </p>
                   <p className="flex items-center gap-2 tabular-nums">
                     <Phone className="w-4 h-4 shrink-0" strokeWidth={1.5} />
@@ -862,6 +902,104 @@ function CarteServiceHorizontale({
         </Link>
       </div>
     </article>
+  );
+}
+
+/**
+ * Carte produit de la vitrine : visuel, nom, prix « à partir de » ou location/jour,
+ * badges vierge / rupture. Clic vers la boutique pour commander.
+ */
+function CarteProduitBoutique({ produit }: { produit: Produit }) {
+  const prixAchat = prixAchatDepart(produit);
+  return (
+    <Link
+      to="/produits"
+      className="group relative flex h-[290px] w-[240px] shrink-0 flex-col overflow-hidden rounded-xl border border-black/8 bg-white card-lift"
+    >
+      <div className="relative h-[170px] shrink-0 overflow-hidden bg-[#F4F3F3]">
+        <ResilientImage
+          src={produit.media?.url}
+          alt={produit.media?.texte_alternatif || produit.nom}
+          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+        />
+        <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1 z-10">
+          {produit.vierge && (
+            <span className="rounded bg-[#F2E9D5] px-2 py-0.5 text-[9px] font-bold text-[#1A1A1A] border border-black/10">
+              Vierge
+            </span>
+          )}
+          {!produit.disponible && (
+            <span className="rounded bg-[#1A1A1A] px-2 py-0.5 text-[9px] font-bold text-white">Rupture</span>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-1 flex-col justify-between p-4">
+        <h3 className="font-display text-sm font-bold text-[#1A1A1A] leading-snug line-clamp-2">
+          {produit.nom}
+        </h3>
+        <div className="mt-2">
+          {produit.vente_active && prixAchat !== null && (
+            <p className="text-[13px] font-bold text-[#B01E23] tabular-nums">
+              {formatPrix(prixAchat)} GNF
+              <span className="ml-1 text-[10px] font-semibold text-[#1A1A1A]/55">à partir de</span>
+            </p>
+          )}
+          {produit.location_active && produit.prix_location_jour_gnf !== null && (
+            <p className="text-[11px] font-semibold text-[#1878C0] tabular-nums">
+              Location {formatPrix(produit.prix_location_jour_gnf)} GNF / jour
+            </p>
+          )}
+          <span className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#1A1A1A]/70 group-hover:text-[#B01E23] transition-colors">
+            Commander
+            <ArrowRight className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={1.5} />
+          </span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function formatPrix(montant: number): string {
+  return new Intl.NumberFormat('fr-FR').format(montant);
+}
+
+/**
+ * Vitrine défilante des produits de la boutique : boucle parfaite (contenu dupliqué,
+ * translation -50 %), pause au survol ; grille statique si le mouvement est indisponible.
+ */
+function BoutiqueMarquee({ produits, motionAllowed }: { produits: Produit[]; motionAllowed: boolean }) {
+  if (produits.length === 0) return null;
+
+  if (!motionAllowed) {
+    return (
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 justify-items-center">
+        {produits.slice(0, 8).map((produit) => (
+          <CarteProduitBoutique key={produit.id} produit={produit} />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative overflow-hidden -mx-4 sm:mx-0">
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-10 sm:w-16 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 right-0 w-10 sm:w-16 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none"
+      />
+      <div className="flex w-max animate-services-marquee py-2" style={{ ['--marquee-duree' as string]: '40s' }}>
+        {[0, 1].map((copie) => (
+          <div key={copie} aria-hidden={copie === 1 ? 'true' : undefined} className="flex gap-5 pr-5">
+            {produits.map((produit) => (
+              <CarteProduitBoutique key={`${copie}-${produit.id}`} produit={produit} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

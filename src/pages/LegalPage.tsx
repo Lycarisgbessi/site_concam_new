@@ -42,7 +42,7 @@ export function LegalPage({ contact }: { contact: ContactParameters | null }) {
               <strong>Siège social :</strong>{' '}
               {contact?.adresse ??
                 contenu.siege ??
-                'Manquepas, à environ 50 mètres de la Pharmacie Manquepas, Commune de Kaloum, Conakry, République de Guinée.'}
+                'Carrefour Mvan, Commune de Kaloum, Conakry, République de Guinée.'}
             </p>
             <p className="mt-2">
               <strong>Courriels :</strong> {(contact?.courriels ?? ['agenceconcam@gmail.com', 'agenceconcam2@gmail.com']).join(', ')}

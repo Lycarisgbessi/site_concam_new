@@ -41,8 +41,8 @@ export function Footer({
         {/* Colonne 1 : Services */}
         <div>
           <ConcamLogo variant="inverse" className="mb-5" />
-          <h3 className="font-display text-sm font-bold uppercase tracking-wider text-white/90 mb-3">
-            Nos 7 familles de services
+          <h3 className="font-display text-sm font-bold uppercase tracking-wider text-white/90 mb-3 tabular-nums">
+            Nos {families.length} familles de services
           </h3>
           <ul className="space-y-2 text-sm text-white/75">
             {families.map((fam) => (
@@ -65,7 +65,7 @@ export function Footer({
               <MapPin className="w-4 h-4 text-[#B01E23] shrink-0 mt-1" strokeWidth={1.5} />
               <span>
                 {contact?.adresse ??
-                  'Manquepas, à 50 m de la Pharmacie Manquepas, Kaloum, Conakry — Guinée'}
+                  'Carrefour Mvan, Kaloum, Conakry — Guinée'}
               </span>
             </li>
             <li className="flex items-start gap-2.5">
@@ -119,8 +119,8 @@ export function Footer({
               </Link>
             </li>
             <li>
-              <Link to="/services" className="hover:text-white transition-colors">
-                Catalogue des 68 solutions
+              <Link to="/services" className="hover:text-white transition-colors tabular-nums">
+                Catalogue des {families.reduce((acc, f) => acc + (f.sous_services_count ?? 0), 0)} solutions
               </Link>
             </li>
             <li>

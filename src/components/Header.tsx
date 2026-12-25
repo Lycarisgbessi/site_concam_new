@@ -80,15 +80,18 @@ export function Header({ families }: { families: FamilleService[] }) {
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-          {/* Zone 1 : marque CONCAM — blanc sur fond rouge, sans l'ampoule */}
+          {/* Zone 1 : marque CONCAM — logo blanc officiel (contours de l'ampoule derrière le nom) */}
           <Link
             to="/"
             aria-label="Accueil Agence CONCAM"
-            className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white rounded-sm"
+            className="focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white rounded-sm shrink-0"
           >
-            <span className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white select-none">
-              CONCAM
-            </span>
+            <img
+              src="/src/assets/brand/concam-logo-contour.png"
+              alt="CONCAM"
+              className="h-12 sm:h-14 w-auto select-none"
+              draggable={false}
+            />
           </Link>
 
           {/* Zone 2 : 4 entrées de navigation principales */}
@@ -197,8 +200,9 @@ export function Header({ families }: { families: FamilleService[] }) {
             <div className="max-w-7xl mx-auto px-6 lg:px-8 py-6">
               <div className="flex items-center justify-between pb-4 mb-5 border-b border-black/8">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#B01E23]">
-                    Catalogue complet — 7 familles · 68 solutions
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[#B01E23] tabular-nums">
+                    Catalogue complet — {families.length} familles ·{' '}
+                    {families.reduce((acc, f) => acc + (f.sous_services_count ?? 0), 0)} solutions
                   </p>
                   <p className="text-sm text-[#1A1A1A]/75 mt-0.5">
                     Explorez nos pôles Création & Design et Marquage & Impression.
@@ -266,10 +270,13 @@ export function Header({ families }: { families: FamilleService[] }) {
           className="fixed inset-0 z-50 bg-white flex flex-col overflow-y-auto md:hidden"
         >
           <div className="h-16 px-4 flex items-center justify-between bg-[#B01E23] border-b border-black/15 shrink-0">
-            <Link to="/" onClick={() => setMobileOpen(false)}>
-              <span className="font-display text-xl font-extrabold tracking-tight text-white select-none">
-                CONCAM
-              </span>
+            <Link to="/" onClick={() => setMobileOpen(false)} className="shrink-0">
+              <img
+                src="/src/assets/brand/concam-logo-contour.png"
+                alt="CONCAM"
+                className="h-11 w-auto select-none"
+                draggable={false}
+              />
             </Link>
             <button
               type="button"

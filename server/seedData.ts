@@ -138,6 +138,273 @@ export const SEED_MEDIA: SeedMedia[] = [
     hauteur: 933,
     poids: 120927,
   },
+  // Illustrations des 3 nouvelles familles (conseil, audiovisuel, digital) : conçues dans la charte.
+  {
+    id: '11111111-1111-4111-8111-111111111521',
+    type: 'image',
+    url: '/src/assets/photos/service-conseil-en-communication.jpg',
+    storage_key: 'seed/service-conseil-en-communication.jpg',
+    nom_fichier: 'illustration-conseil-en-communication',
+    texte_alternatif: 'Illustration conseil en communication CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111522',
+    type: 'image',
+    url: '/src/assets/photos/service-creation-contenu-audiovisuel.jpg',
+    storage_key: 'seed/service-creation-contenu-audiovisuel.jpg',
+    nom_fichier: 'illustration-creation-contenu-audiovisuel',
+    texte_alternatif: 'Illustration création de contenu audiovisuel CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111523',
+    type: 'image',
+    url: '/src/assets/photos/service-services-digitaux.jpg',
+    storage_key: 'seed/service-services-digitaux.jpg',
+    nom_fichier: 'illustration-services-digitaux',
+    texte_alternatif: 'Illustration services digitaux CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111524',
+    type: 'image',
+    url: '/src/assets/photos/service-plan-de-communication.jpg',
+    storage_key: 'seed/service-plan-de-communication.jpg',
+    nom_fichier: 'illustration-plan-de-communication',
+    texte_alternatif: 'Élaboration du plan de communication — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111525',
+    type: 'image',
+    url: '/src/assets/photos/service-elaboration-strategie-communication.jpg',
+    storage_key: 'seed/service-elaboration-strategie-communication.jpg',
+    nom_fichier: 'illustration-elaboration-strategie-communication',
+    texte_alternatif: 'Élaboration de la stratégie de communication — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111526',
+    type: 'image',
+    url: '/src/assets/photos/service-gestion-image-personnalite.jpg',
+    storage_key: 'seed/service-gestion-image-personnalite.jpg',
+    nom_fichier: 'illustration-gestion-image-personnalite',
+    texte_alternatif: 'Gestion de l’image de personnalité — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111527',
+    type: 'image',
+    url: '/src/assets/photos/service-gestion-image-produit-marque.jpg',
+    storage_key: 'seed/service-gestion-image-produit-marque.jpg',
+    nom_fichier: 'illustration-gestion-image-produit-marque',
+    texte_alternatif: 'Gestion de l’image de produit et de marque — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111528',
+    type: 'image',
+    url: '/src/assets/photos/service-capsules-video-institutionnelles.jpg',
+    storage_key: 'seed/service-capsules-video-institutionnelles.jpg',
+    nom_fichier: 'illustration-capsules-video-institutionnelles',
+    texte_alternatif: 'Capsules vidéo institutionnelles — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111529',
+    type: 'image',
+    url: '/src/assets/photos/service-clips-spots-publicitaires.jpg',
+    storage_key: 'seed/service-clips-spots-publicitaires.jpg',
+    nom_fichier: 'illustration-clips-spots-publicitaires',
+    texte_alternatif: 'Clips et spots publicitaires — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111530',
+    type: 'image',
+    url: '/src/assets/photos/service-couverture-audiovisuelle-evenements.jpg',
+    storage_key: 'seed/service-couverture-audiovisuelle-evenements.jpg',
+    nom_fichier: 'illustration-couverture-audiovisuelle-evenements',
+    texte_alternatif: 'Couverture audiovisuelle d’événements — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111531',
+    type: 'image',
+    url: '/src/assets/photos/service-motion-design-et-animation.jpg',
+    storage_key: 'seed/service-motion-design-et-animation.jpg',
+    nom_fichier: 'illustration-motion-design-et-animation',
+    texte_alternatif: 'Motion design et animation — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111532',
+    type: 'image',
+    url: '/src/assets/photos/service-photographie-professionnelle.jpg',
+    storage_key: 'seed/service-photographie-professionnelle.jpg',
+    nom_fichier: 'illustration-photographie-professionnelle',
+    texte_alternatif: 'Photographie professionnelle — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111533',
+    type: 'image',
+    url: '/src/assets/photos/service-montage-et-post-production.jpg',
+    storage_key: 'seed/service-montage-et-post-production.jpg',
+    nom_fichier: 'illustration-montage-et-post-production',
+    texte_alternatif: 'Montage et post-production — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111534',
+    type: 'image',
+    url: '/src/assets/photos/service-sites-web-sur-mesure-full-stack.jpg',
+    storage_key: 'seed/service-sites-web-sur-mesure-full-stack.jpg',
+    nom_fichier: 'illustration-sites-web-sur-mesure-full-stack',
+    texte_alternatif: 'Sites web sur mesure et plateformes full stack — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111535',
+    type: 'image',
+    url: '/src/assets/photos/service-applications-mobiles.jpg',
+    storage_key: 'seed/service-applications-mobiles.jpg',
+    nom_fichier: 'illustration-applications-mobiles',
+    texte_alternatif: 'Applications mobiles — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111536',
+    type: 'image',
+    url: '/src/assets/photos/service-logiciels-gestion-interne.jpg',
+    storage_key: 'seed/service-logiciels-gestion-interne.jpg',
+    nom_fichier: 'illustration-logiciels-gestion-interne',
+    texte_alternatif: 'Logiciels de gestion interne et institutionnels — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111537',
+    type: 'image',
+    url: '/src/assets/photos/service-workflows-internes-automatisation.jpg',
+    storage_key: 'seed/service-workflows-internes-automatisation.jpg',
+    nom_fichier: 'illustration-workflows-internes-automatisation',
+    texte_alternatif: 'Systèmes de workflow interne et automatisation — illustration CONCAM',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 40000,
+  },
+  // Illustrations « produits vierges » (sans marquage) : conçues dans la charte
+  // graphique CONCAM pour représenter les articles vendus prêts à être brandés.
+  {
+    id: '11111111-1111-4111-8111-111111111511',
+    type: 'image',
+    url: '/src/assets/photos/produit-stylos-vierge.jpg',
+    storage_key: 'seed/produit-stylos-vierge.jpg',
+    nom_fichier: 'produit-stylos-vierge.jpg',
+    texte_alternatif: 'Stylos vierges sans marquage, prêts à recevoir le logo du client',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 32768,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111512',
+    type: 'image',
+    url: '/src/assets/photos/produit-mugs-vierge.jpg',
+    storage_key: 'seed/produit-mugs-vierge.jpg',
+    nom_fichier: 'produit-mugs-vierge.jpg',
+    texte_alternatif: 'Mug blanc vierge sans marquage, prêt à être personnalisé',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 32768,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111513',
+    type: 'image',
+    url: '/src/assets/photos/produit-tshirts-vierge.jpg',
+    storage_key: 'seed/produit-tshirts-vierge.jpg',
+    nom_fichier: 'produit-tshirts-vierge.jpg',
+    texte_alternatif: 'T-shirt rouge vierge sans insigne, prêt à recevoir votre marquage',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 35840,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111514',
+    type: 'image',
+    url: '/src/assets/photos/produit-casquettes-vierge.jpg',
+    storage_key: 'seed/produit-casquettes-vierge.jpg',
+    nom_fichier: 'produit-casquettes-vierge.jpg',
+    texte_alternatif: 'Casquette bleue vierge sans badge, prête à être brodée',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 33792,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111515',
+    type: 'image',
+    url: '/src/assets/photos/produit-sacs-vierge.jpg',
+    storage_key: 'seed/produit-sacs-vierge.jpg',
+    nom_fichier: 'produit-sacs-vierge.jpg',
+    texte_alternatif: 'Sac tote bag vierge sans marquage, prêt à être imprimé',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 35840,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111516',
+    type: 'image',
+    url: '/src/assets/photos/produit-cles-usb-vierge.jpg',
+    storage_key: 'seed/produit-cles-usb-vierge.jpg',
+    nom_fichier: 'produit-cles-usb-vierge.jpg',
+    texte_alternatif: 'Clés USB vierges sans gravure, prêtes à recevoir votre logo',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 35840,
+  },
+  {
+    id: '11111111-1111-4111-8111-111111111517',
+    type: 'image',
+    url: '/src/assets/photos/produit-carnets-vierge.jpg',
+    storage_key: 'seed/produit-carnets-vierge.jpg',
+    nom_fichier: 'produit-carnets-vierge.jpg',
+    texte_alternatif: 'Carnet vierge couverture rigide, prêt à être personnalisé',
+    largeur: 1400,
+    hauteur: 933,
+    poids: 37888,
+  },
   // Couvertures réelles du magazine « Réussite » (extraites des PDF d'édition de
   // l'agence) : utilisées par le carrousel rotatif et la frise historique.
   {
@@ -1018,6 +1285,20 @@ export const SUB_SERVICE_IMAGES = [
   { familleSlug: 'presse-et-medias', subSlug: 'magazine-reussite-insertions-et-publireportages', mediaId: '11111111-1111-4111-8111-111111111505' },
   { familleSlug: 'presse-et-medias', subSlug: 'conception-journaux-internes-et-bulletins', mediaId: '11111111-1111-4111-8111-111111111463' },
   { familleSlug: 'presse-et-medias', subSlug: 'relations-presse-et-couverture-mediatique', mediaId: '11111111-1111-4111-8111-111111111464' },
+  { familleSlug: 'conseil-en-communication', subSlug: 'elaboration-plan-de-communication', mediaId: '11111111-1111-4111-8111-111111111524' },
+  { familleSlug: 'conseil-en-communication', subSlug: 'elaboration-strategie-communication', mediaId: '11111111-1111-4111-8111-111111111525' },
+  { familleSlug: 'conseil-en-communication', subSlug: 'gestion-image-personnalite', mediaId: '11111111-1111-4111-8111-111111111526' },
+  { familleSlug: 'conseil-en-communication', subSlug: 'gestion-image-produit-marque', mediaId: '11111111-1111-4111-8111-111111111527' },
+  { familleSlug: 'creation-contenu-audiovisuel', subSlug: 'capsules-video-institutionnelles', mediaId: '11111111-1111-4111-8111-111111111528' },
+  { familleSlug: 'creation-contenu-audiovisuel', subSlug: 'clips-spots-publicitaires', mediaId: '11111111-1111-4111-8111-111111111529' },
+  { familleSlug: 'creation-contenu-audiovisuel', subSlug: 'couverture-audiovisuelle-evenements', mediaId: '11111111-1111-4111-8111-111111111530' },
+  { familleSlug: 'creation-contenu-audiovisuel', subSlug: 'motion-design-et-animation', mediaId: '11111111-1111-4111-8111-111111111531' },
+  { familleSlug: 'creation-contenu-audiovisuel', subSlug: 'photographie-professionnelle', mediaId: '11111111-1111-4111-8111-111111111532' },
+  { familleSlug: 'creation-contenu-audiovisuel', subSlug: 'montage-et-post-production', mediaId: '11111111-1111-4111-8111-111111111533' },
+  { familleSlug: 'services-digitaux', subSlug: 'sites-web-sur-mesure-full-stack', mediaId: '11111111-1111-4111-8111-111111111534' },
+  { familleSlug: 'services-digitaux', subSlug: 'applications-mobiles', mediaId: '11111111-1111-4111-8111-111111111535' },
+  { familleSlug: 'services-digitaux', subSlug: 'logiciels-gestion-interne', mediaId: '11111111-1111-4111-8111-111111111536' },
+  { familleSlug: 'services-digitaux', subSlug: 'workflows-internes-automatisation', mediaId: '11111111-1111-4111-8111-111111111537' },
 ] as const;
 
 // Couvertures de familles remplacées par une vraie illustration (quand la couverture
@@ -1109,9 +1390,42 @@ export const SEED_FAMILIES: SeedFamily[] = [
       'Éditrice du magazine « Réussite » depuis octobre 2016, l’Agence CONCAM met son expertise journalistique et éditoriale au service des dirigeants, entrepreneurs et institutions. Nous accompagnons la conception de vos journaux internes, bilans annuels et campagnes de visibilité presse à forte valeur ajoutée.',
     media_couverture_id: '11111111-1111-4111-8111-111111111106',
   },
+  {
+    id: '22222222-2222-4222-8222-222222222210',
+    slug: 'conseil-en-communication',
+    nom: 'Conseil en communication',
+    pole: 'Création et Design',
+    position: 1,
+    resume: 'Plan et stratégie de communication, gestion de l’image des personnalités et des produits : le conseil qui structure votre discours et renforce votre image.',
+    description_longue:
+      'La réussite d’une communication commence par une feuille de route claire. Nos consultants élaborent votre plan et votre stratégie de communication, cadencent vos temps forts, sélectionnent les bons supports et assurent la gestion de l’image des personnalités comme des produits. Un accompagnement de bout en bout, du diagnostic initial à l’évaluation des retombées.',
+    media_couverture_id: '11111111-1111-4111-8111-111111111521',
+  },
+  {
+    id: '22222222-2222-4222-8222-222222222211',
+    slug: 'creation-contenu-audiovisuel',
+    nom: 'Création de contenu audiovisuel',
+    pole: 'Création et Design',
+    position: 9,
+    resume: 'Production audiovisuelle intégrale : capsules, clips, couverture d’événements, motion design, photographie et post-production au service de votre image.',
+    description_longue:
+      'Du script au montage final, notre studio produit vos contenus audiovisuels : capsules institutionnelles, clips et spots publicitaires, couvertures d’événements, motion design, photographie professionnelle et post-production soignée. Des images qui parlent, diffusables à la télévision, sur les réseaux et lors de vos temps forts.',
+    media_couverture_id: '11111111-1111-4111-8111-111111111522',
+  },
+  {
+    id: '22222222-2222-4222-8222-222222222212',
+    slug: 'services-digitaux',
+    nom: 'Services digitaux',
+    pole: 'Création et Design',
+    position: 10,
+    resume: 'Sites web sur mesure avec tableaux de bord, applications mobiles, logiciels de gestion et workflows internes — en ligne comme hors ligne.',
+    description_longue:
+      'CONCAM conçoit et développe vos outils digitaux : sites web et plateformes full stack avec tableaux de bord, applications mobiles, logiciels de gestion interne ou institutionnels fonctionnant en ligne comme hors ligne, et systèmes de workflow qui automatisent vos process. Une équipe unique qui parle autant design que données.',
+    media_couverture_id: '11111111-1111-4111-8111-111111111523',
+  },
 ];
 
-// Exact 68 sub-services distributed as:
+// Répartition historique des 68 sous-services d'origine (les 14 sous-services des 3
 // objets-publicitaires: 12
 // decoration-numerique: 10
 // salon-et-evenementiel: 9
@@ -1119,7 +1433,7 @@ export const SEED_FAMILIES: SeedFamily[] = [
 // signaletique-entreprise: 13
 // impression-papier: 10
 // presse-et-medias: 3
-// Total: 12 + 10 + 9 + 11 + 13 + 10 + 3 = 68
+// nouvelles familles portent le catalogue à 82) :
 export const SEED_SUB_SERVICES: SeedSubService[] = [
   // 1. OBJETS PUBLICITAIRES (12)
   {
@@ -1952,10 +2266,164 @@ export const SEED_SUB_SERVICES: SeedSubService[] = [
     ],
     usages: ['Événements', 'Entreprises'],
   },
+  {
+    familleSlug: 'conseil-en-communication',
+    slug: 'elaboration-plan-de-communication',
+    nom: 'Élaboration du plan de communication',
+    description:
+      'Nous construisons votre plan de communication annuel : objectifs mesurables, publics cibles, messages clés, calendrier d’actions, supports nécessaires et budget prévisionnel. Un document opérationnel, prêt à déployer avec votre équipe et à ajuster au fil des mois.',
+    options: [
+      { label: 'Livrables', valeurs: ['Plan de communication annuel', 'Calendrier d’actions', 'Budget prévisionnel'] },
+    ],
+    usages: ['Institutions', 'Entreprises'],
+  },
+  {
+    familleSlug: 'conseil-en-communication',
+    slug: 'elaboration-strategie-communication',
+    nom: 'Élaboration de la stratégie de communication',
+    description:
+      'Diagnostic de votre image actuelle, analyse de vos publics, positionnement et discours : nous définissons la stratégie qui porte vos ambitions, avec indicateurs de suivi et plans de réponse aux situations sensibles.',
+    options: [
+      { label: 'Livrables', valeurs: ['Diagnostic et recommandations', 'Positionnement et messages clés', 'Indicateurs de suivi'] },
+    ],
+    usages: ['Institutions', 'Entreprises', 'Personnalités'],
+  },
+  {
+    familleSlug: 'conseil-en-communication',
+    slug: 'gestion-image-personnalite',
+    nom: 'Gestion de l’image de personnalité',
+    description:
+      'Dirigeants, candidates, artistes ou porteurs de projets : nous construisons et protégeons votre image publique — discours, prises de parole, présence médiatique, relations presse et coaching d’apparition publique.',
+    options: [
+      { label: 'Livrables', valeurs: ['Ligne éditoriale personnelle', 'Coaching média et discours', 'Plan de relations presse'] },
+    ],
+    usages: ['Personnalités', 'Dirigeants'],
+  },
+  {
+    familleSlug: 'conseil-en-communication',
+    slug: 'gestion-image-produit-marque',
+    nom: 'Gestion de l’image de produit et de marque',
+    description:
+      'Lancement, repositionnement ou défense d’un produit : nous orchestrons l’image de votre marque — plateforme de marque, identité et packaging, campagnes de notoriété et suivi de perception auprès de vos publics.',
+    options: [
+      { label: 'Livrables', valeurs: ['Plateforme de marque', 'Identité et packaging', 'Plan de campagne'] },
+    ],
+    usages: ['Entreprises', 'PME'],
+  },
+  {
+    familleSlug: 'creation-contenu-audiovisuel',
+    slug: 'capsules-video-institutionnelles',
+    nom: 'Capsules vidéo institutionnelles',
+    description:
+      'Présentez votre institution, vos services ou vos projets en 60 à 180 secondes : écriture du script, tournage, habillage graphique aux couleurs de votre marque et livraison multi-formats (TV, web, réseaux sociaux).',
+    options: [
+      { label: 'Livrables', valeurs: ['Script et découpage', 'Tournage et habillage', 'Livraison multi-formats'] },
+    ],
+    usages: ['Institutions', 'Entreprises', 'Événements'],
+  },
+  {
+    familleSlug: 'creation-contenu-audiovisuel',
+    slug: 'clips-spots-publicitaires',
+    nom: 'Clips et spots publicitaires',
+    description:
+      'Spots TV, clips promotionnels et publicités digitales : direction artistique, casting, tournage et versionnage pour toucher votre audience sur tous les écrans.',
+    options: [
+      { label: 'Livrables', valeurs: ['Direction artistique', 'Tournage et casting', 'Versions TV / web / réseaux'] },
+    ],
+    usages: ['Entreprises', 'Campagnes'],
+  },
+  {
+    familleSlug: 'creation-contenu-audiovisuel',
+    slug: 'couverture-audiovisuelle-evenements',
+    nom: 'Couverture audiovisuelle d’événements',
+    description:
+      'Forums, séminaires, lancements : captation multi-caméras, résumés diffusables le jour même, interviews des intervenants et captation intégrale de vos temps forts.',
+    options: [
+      { label: 'Livrables', valeurs: ['Captation multi-caméras', 'Résumé J+0', 'Interviews intervenants'] },
+    ],
+    usages: ['Événements', 'Institutions'],
+  },
+  {
+    familleSlug: 'creation-contenu-audiovisuel',
+    slug: 'motion-design-et-animation',
+    nom: 'Motion design et animation',
+    description:
+      'Animations 2D, vidéos explicatives, habillages graphiques et logos animés : votre message devient clair, moderne et mémorable, sur tous vos supports.',
+    options: [
+      { label: 'Livrables', valeurs: ['Animation 2D / explicateur', 'Habillage graphique', 'Logo animé'] },
+    ],
+    usages: ['Entreprises', 'Campagnes'],
+  },
+  {
+    familleSlug: 'creation-contenu-audiovisuel',
+    slug: 'photographie-professionnelle',
+    nom: 'Photographie professionnelle',
+    description:
+      'Shooting en studio ou sur site : portraits de dirigeants, photos produits, reportages d’entreprise. Retouche fine et livraison prête à publier.',
+    options: [
+      { label: 'Livrables', valeurs: ['Studio ou sur site', 'Retouche fine', 'Livraison prête à publier'] },
+    ],
+    usages: ['Entreprises', 'Personnalités', 'Événements'],
+  },
+  {
+    familleSlug: 'creation-contenu-audiovisuel',
+    slug: 'montage-et-post-production',
+    nom: 'Montage et post-production',
+    description:
+      'Montage, étalonnage, mixage son, sous-titres et habillage : vos rushes deviennent des contenus aboutis, prêts à diffuser sur tous vos canaux.',
+    options: [
+      { label: 'Livrables', valeurs: ['Montage et étalonnage', 'Mixage et sous-titres', 'Exports multi-formats'] },
+    ],
+    usages: ['Entreprises', 'Institutions'],
+  },
+  {
+    familleSlug: 'services-digitaux',
+    slug: 'sites-web-sur-mesure-full-stack',
+    nom: 'Sites web sur mesure et plateformes full stack',
+    description:
+      'Sites vitrines, portails et plateformes web développés sur mesure : design à votre image, espaces clients, tableaux de bord et administration complète. Hébergement, sécurité et maintenance assurés par nos équipes.',
+    options: [
+      { label: 'Livrables', valeurs: ['Design sur mesure', 'Tableaux de bord', 'Hébergement et maintenance'] },
+    ],
+    usages: ['Institutions', 'Entreprises'],
+  },
+  {
+    familleSlug: 'services-digitaux',
+    slug: 'applications-mobiles',
+    nom: 'Applications mobiles',
+    description:
+      'Applications Android et iOS à votre image : parcours utilisateurs soignés, notifications, mode hors ligne et publication accompagnée sur les stores.',
+    options: [
+      { label: 'Livrables', valeurs: ['Android et iOS', 'Notifications et hors ligne', 'Publication sur les stores'] },
+    ],
+    usages: ['Institutions', 'Entreprises'],
+  },
+  {
+    familleSlug: 'services-digitaux',
+    slug: 'logiciels-gestion-interne',
+    nom: 'Logiciels de gestion interne et institutionnels',
+    description:
+      'Logiciels de gestion d’entreprise, de dossiers, de personnel ou de stocks — fonctionnant en ligne ou hors ligne — avec rôles utilisateurs, traçabilité complète et rapports d’activité.',
+    options: [
+      { label: 'Livrables', valeurs: ['En ligne ou hors ligne', 'Rôles et traçabilité', 'Rapports d’activité'] },
+    ],
+    usages: ['Institutions', 'Entreprises'],
+  },
+  {
+    familleSlug: 'services-digitaux',
+    slug: 'workflows-internes-automatisation',
+    nom: 'Systèmes de workflow interne et automatisation',
+    description:
+      'Dématérialisez vos circuits de validation, de signature et de reporting : nos workflows internes réduisent les délais, sécurisent les échanges et rendent chaque étape traçable.',
+    options: [
+      { label: 'Livrables', valeurs: ['Circuits de validation', 'Signature électronique', 'Reporting automatisé'] },
+    ],
+    usages: ['Institutions', 'Entreprises'],
+  },
 ];
 
 export const OFFICIAL_CONTACT_SETTINGS = {
-  adresse: 'Manquepas, à environ 50 mètres de la Pharmacie Manquepas, Commune de Kaloum, Conakry — République de Guinée',
+  adresse: 'Carrefour Mvan, Commune de Kaloum, Conakry — République de Guinée',
   telephones: ['+224 622 85 70 35', '+224 620 42 87 29', '+224 628 20 98 66'],
   courriels: ['agenceconcam@gmail.com', 'agenceconcam2@gmail.com'],
   horaires_lundi_jeudi: '08h00 – 13h00 et 14h00 – 17h00',
@@ -1969,7 +2437,7 @@ export const OFFICIAL_CONTACT_SETTINGS = {
   whatsapp_numero: '+224622857035',
   latitude: 9.509167,
   longitude: -13.712222,
-  repere_carte: 'Manquepas, à 50 m de la Pharmacie Manquepas, Kaloum',
+  repere_carte: 'Au carrefour Mvan (côté goudron), Kaloum, Conakry',
 };
 
 export const SEED_PAGES = [
@@ -1986,7 +2454,7 @@ export const SEED_PAGES = [
       hero_mode: 'image',
       chiffres_cles: [
         { valeur: 2012, prefixe: '', suffixe: '', label: 'Création de l’agence à Kaloum' },
-        { valeur: 7, prefixe: '', suffixe: '', label: 'Familles de services', pad: 2 },
+        { valeur: 10, prefixe: '', suffixe: '', label: 'Familles de services', pad: 2 },
         { valeur: 360, prefixe: '', suffixe: '°', label: 'Approche 360°' },
         { valeur: 2016, prefixe: '', suffixe: '', label: 'Démarrage des activités' },
       ],
@@ -2038,7 +2506,7 @@ export const SEED_PAGES = [
           annee: '2012',
           titre: 'Création de l’Agence CONCAM à Kaloum',
           texte:
-            'Fondation de CONCAM SARL, agence de communication 360°, au cœur de Manquepas, avec l’ambition d’offrir aux entreprises guinéennes un interlocuteur unique couvrant conseil, design et production.',
+            'Fondation de CONCAM SARL, agence de communication 360°, au cœur de Kaloum, au carrefour Mvan, avec l’ambition d’offrir aux entreprises guinéennes un interlocuteur unique couvrant conseil, design et production.',
           image_id: '11111111-1111-4111-8111-111111111416',
         },
         {
@@ -2106,11 +2574,11 @@ export const SEED_PAGES = [
   {
     slug: 'services',
     titre: 'Nos Services — Agence CONCAM',
-    hero_titre: 'Sept familles, soixante-huit solutions',
+    hero_titre: 'Dix familles, quatre-vingt-deux solutions',
     hero_sous_titre: 'Un catalogue complet de communication, impression, marquage, signalétique, événementiel et édition.',
     media_id: '11111111-1111-4111-8111-111111111420',
     contenu_json: {
-      intro: 'Explorez nos sept familles de services ou accédez directement à la fiche détaillée de chaque solution pour demander votre devis.',
+      intro: 'Explorez nos dix familles de services ou accédez directement à la fiche détaillée de chaque solution pour demander votre devis.',
     },
   },
   {
@@ -2127,7 +2595,7 @@ export const SEED_PAGES = [
     slug: 'contact',
     titre: 'Contact & Devis — Agence CONCAM',
     hero_titre: 'Parlons de votre projet',
-    hero_sous_titre: 'Demandez un devis détaillé ou rendez-nous visite à Manquepas, Kaloum — Conakry.',
+    hero_sous_titre: 'Demandez un devis détaillé ou rendez-nous visite au carrefour Mvan, Kaloum — Conakry.',
     media_id: '11111111-1111-4111-8111-111111111105',
     contenu_json: {
       intro: 'Remplissez le formulaire ci-dessous pour recevoir une réponse personnalisée ou joignez-nous directement par téléphone ou WhatsApp.',
@@ -2141,7 +2609,7 @@ export const SEED_PAGES = [
     media_id: '11111111-1111-4111-8111-111111111101',
     contenu_json: {
       editeur: 'CONCAM SARL — Agence de communication 360°, dirigée par Mme Camara Kadiatou Conté.',
-      siege: 'Manquepas, à environ 50 mètres de la Pharmacie Manquepas, Commune de Kaloum, Conakry, République de Guinée.',
+      siege: 'Carrefour Mvan, Commune de Kaloum, Conakry, République de Guinée.',
       donnees_personnelles:
         'Les informations recueillies via le formulaire de contact (nom, organisation, courriel, téléphone, pièce jointe) sont exclusivement destinées au traitement de votre demande de devis par l’équipe CONCAM. Aucune donnée personnelle n’est cédée ou transmise à des tiers sans votre consentement explicite.',
       droits:
@@ -2223,9 +2691,9 @@ export const DEFAULT_VITRINE_EXPERIENCE = {
       actif: true,
       placement: 'services_bandeau' as const,
       sur_titre: 'Production 100 % internalisée à Conakry',
-      titre: 'Maîtrise technique sur 68 supports personnalisables',
+      titre: 'Maîtrise technique sur 82 supports personnalisables',
       sous_titre:
-        'Chaque commande est calibrée dans nos ateliers de Manquepas avec contrôle colorimétrique et validation BAT avant tirage.',
+        'Chaque commande est calibrée dans nos ateliers de Kaloum (carrefour Mvan) avec contrôle colorimétrique et validation BAT avant tirage.',
       cta_label: 'Demander un devis sur mesure',
       cta_href: '/contact?intent=devis',
       media_id: '11111111-1111-4111-8111-111111111201',
@@ -2294,8 +2762,8 @@ export const DEFAULT_CHATBOT_CONFIG = {
       question: 'Quels services propose l’Agence CONCAM ?',
       mots_cles: ['services', 'catalogue', 'prestations', 'poles', 'offres', 'que faites vous'],
       reponse:
-        'Depuis 2012, Agence CONCAM — agence de communication 360° — couvre 2 pôles complémentaires : Création & Design (identité visuelle, signalétique, décoration numérique, édition du magazine Réussite) et Marquage & Impression (68 solutions réparties en 7 familles : objets publicitaires, impression papier, forums & séminaires, présentoirs, décoration numérique, presse & médias, signalétique d’entreprise).',
-      cta_label: 'Explorer nos 7 familles de services',
+        'Depuis 2012, Agence CONCAM — agence de communication 360° — couvre 10 familles de services : conseil en communication, objets publicitaires, impression papier, forums & séminaires, présentoirs, décoration numérique, presse & médias, signalétique d’entreprise, création de contenu audiovisuel et services digitaux — soit 82 solutions sur mesure.',
+      cta_label: 'Explorer nos 10 familles de services',
       cta_href: '/services',
       ordre: 1,
       actif: true,
@@ -2316,9 +2784,9 @@ export const DEFAULT_CHATBOT_CONFIG = {
       id: 'qa-adresse-horaires',
       categorie: 'Agence & Contact',
       question: 'Où est située l’agence et quels sont vos horaires ?',
-      mots_cles: ['adresse', 'localisation', 'ou', 'kaloum', 'manquepas', 'conakry', 'horaires', 'ouverture', 'heures'],
+      mots_cles: ['adresse', 'localisation', 'ou', 'kaloum', 'mvan', 'conakry', 'horaires', 'ouverture', 'heures'],
       reponse:
-        'Nos bureaux et ateliers sont situés à Manquepas, à environ 50 mètres de la Pharmacie Manquepas, Commune de Kaloum à Conakry. Nous vous accueillons du lundi au jeudi de 08h00 à 13h00 et de 14h00 à 17h00, et le vendredi de 08h00 à 13h00 et de 14h00 à 16h00.',
+        'Nos bureaux et ateliers sont situés au carrefour Mvan, Commune de Kaloum, à Conakry. Nous vous accueillons du lundi au jeudi de 08h00 à 13h00 et de 14h00 à 17h00, et le vendredi de 08h00 à 13h00 et de 14h00 à 16h00.',
       cta_label: 'Voir le plan d’accès',
       cta_href: '/contact',
       ordre: 3,
@@ -2455,11 +2923,11 @@ export const SEED_PRODUITS: SeedProduit[] = [
   { id: '33333333-3333-4333-8333-333333333311', slug: 'chevalet-stop-trottoir', nom: 'Chevalet de rue / stop-trottoir', description: 'Chevalet double face A1 en aluminium avec panneaux imprimés recto-verso. Parfait pour guider vos visiteurs.', familleSlug: 'presentoirs-et-affichage', mediaId: '11111111-1111-4111-8111-111111111431', prixAchatGnf: 650000, prixLocationJourGnf: 50000, venteActive: true, locationActive: true, position: 11 },
   { id: '33333333-3333-4333-8333-333333333312', slug: 'caisson-lumineux-retroeclaire', nom: 'Caisson lumineux rétroéclairé', description: 'Caisson LED à diffusion homogène, face impression brillante et cadre aluminium. Version intérieure ou extérieure.', familleSlug: 'presentoirs-et-affichage', mediaId: '11111111-1111-4111-8111-111111111433', prixAchatGnf: 2100000, prixLocationJourGnf: 160000, venteActive: true, locationActive: true, position: 12 },
   // Objets publicitaires : vente seulement
-  { id: '33333333-3333-4333-8333-333333333313', slug: 'stylos-publicitaires', nom: 'Stylos personnalisés', description: 'Stylos bicolores, tampographie du logo haute précision, écriture fluide. Tarif unitaire dégressif selon la quantité.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111107', prixAchatGnf: 25000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 13 },
-  { id: '33333333-3333-4333-8333-333333333314', slug: 'mugs-tasses-personnalises', nom: 'Mugs et tasses personnalisés', description: 'Céramique A, marquage four haute tenue au lave-vaisselle. Emballage individuel possible pour vos coffrets.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111404', prixAchatGnf: 45000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 14 },
-  { id: '33333333-3333-4333-8333-333333333315', slug: 't-shirts-polos-personnalises', nom: 'T-shirts et polos personnalisés', description: 'Coton lourd ou piqué premium, broderie ou flocage bicolore. Tailles S à XXL, échantillonnage avant production.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111405', prixAchatGnf: 85000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 15 },
-  { id: '33333333-3333-4333-8333-333333333316', slug: 'casquettes-brodees', nom: 'Casquettes brodées', description: 'Broderie 6 fils sur twill peigné, fermeture réglable. Marquage du logo devant, initiales ou année sur le côté.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111406', prixAchatGnf: 55000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 16 },
-  { id: '33333333-3333-4333-8333-333333333317', slug: 'sacs-tote-bags', nom: 'Sacs tote bags et sacs shopping', description: 'Toile de coton épaisse ou non-tissé économique, poignées cordelières. Votre marque circule dans toute la ville.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111407', prixAchatGnf: 65000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 17 },
-  { id: '33333333-3333-4333-8333-333333333318', slug: 'cles-usb-personnalisees', nom: 'Clés USB personnalisées', description: 'Boîtier métal brossé ou carte ultra-plate, gravure logo, 8 à 64 Go avec pré-chargement de vos fichiers.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111108', prixAchatGnf: 95000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 18 },
-  { id: '33333333-3333-4333-8333-333333333319', slug: 'carnets-personnalises', nom: 'Carnets personnalisés', description: 'Couverture rigide ou spirale, papier 80 g règlée, personnalisation couverture et tranche. Idéal coffrets direction.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111109', prixAchatGnf: 60000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 19 },
+  { id: '33333333-3333-4333-8333-333333333313', slug: 'stylos-publicitaires', nom: 'Stylos vierges (sans marquage)', description: 'Stylos bicolores livrés VIERGES, sans aucun insigne : votre client les fait marquer à son image (tampographie haute précision assurée par nos ateliers). Tarif unitaire dégressif selon la quantité.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111511', prixAchatGnf: 25000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 13 },
+  { id: '33333333-3333-4333-8333-333333333314', slug: 'mugs-tasses-personnalises', nom: 'Mugs et tasses vierges', description: 'Mugs céramique A livrés VIERGES, sans marquage : prêts à recevoir votre logo (marquage four haute tenue réalisé sur commande). Emballage individuel possible pour vos coffrets.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111512', prixAchatGnf: 45000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 14 },
+  { id: '33333333-3333-4333-8333-333333333315', slug: 't-shirts-polos-personnalises', nom: 'T-shirts et polos vierges', description: 'T-shirts coton lourd et polos piqué premium livrés VIERGES, sans insigne ni motif : idéals pour votre propre branding (broderie ou flocage bicolore sur demande). Tailles S à XXL.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111513', prixAchatGnf: 85000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 15 },
+  { id: '33333333-3333-4333-8333-333333333316', slug: 'casquettes-vierges', nom: 'Casquettes vierges (sans badge)', description: 'Casquettes twill peigné livrées VIERGES, sans insigne : votre client les fait broder à son image (broderie 6 fils réalisée par nos ateliers). Fermeture réglable, tailles universelles.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111514', prixAchatGnf: 55000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 16 },
+  { id: '33333333-3333-4333-8333-333333333317', slug: 'sacs-tote-bags', nom: 'Sacs tote bags vierges', description: 'Tote bags en toile de coton épaisse ou non-tissé économique, livrés VIERGES sans impression : vos clients y font imprimer leur marque (impression une ou quatre couleurs sur demande).', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111515', prixAchatGnf: 65000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 17 },
+  { id: '33333333-3333-4333-8333-333333333318', slug: 'cles-usb-personnalisees', nom: 'Clés USB vierges', description: 'Clés USB livrées VIERGES, sans gravure : boîtier métal brossé ou carte ultra-plate, 8 à 64 Go. Gravure du logo et pré-chargement de fichiers réalisés sur commande.', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111516', prixAchatGnf: 95000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 18 },
+  { id: '33333333-3333-4333-8333-333333333319', slug: 'carnets-personnalises', nom: 'Carnets vierges', description: 'Carnets à couverture rigide ou spirale livrés VIERGES, sans marquage : papier 80 g règlée, prêts à recevoir la personnalisation de votre client (couverture et tranche sur demande).', familleSlug: 'objets-publicitaires', mediaId: '11111111-1111-4111-8111-111111111517', prixAchatGnf: 60000, prixLocationJourGnf: null, venteActive: true, locationActive: false, position: 19 },
 ];
