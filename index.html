@@ -65,5 +65,20 @@
   <body class="bg-white text-[#1A1A1A] antialiased selection:bg-[#B01E23] selection:text-white">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Balise de visite → pont CONCAM Gestion (via fonction /api/concam-bridge).
+      (function () {
+        try {
+          if (sessionStorage.getItem('concam-vue')) return;
+          sessionStorage.setItem('concam-vue', '1');
+          fetch('/api/concam-bridge', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ kind: 'visite' }),
+            keepalive: true,
+          }).catch(function () {});
+        } catch (e) { /* silencieux */ }
+      })();
+    </script>
   </body>
 </html>

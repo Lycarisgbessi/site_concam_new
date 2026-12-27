@@ -78,6 +78,10 @@ app.use((_req, res, next) => {
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
+// Pont CONCAM Gestion : stats de visites + commandes du site (voir server/web-bridge.ts)
+import { brancherPontConcam } from './server/web-bridge';
+brancherPontConcam(app);
+
 // Serve user uploaded media safely (stockés dans PostgreSQL : voir server/storage.ts)
 app.get(
   '/uploads/:name',
