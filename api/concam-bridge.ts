@@ -8,7 +8,7 @@
 // ════════════════════════════════════════════════════════════════════
 import type { IncomingMessage, ServerResponse } from 'http';
 
-const CONCAM_API_URL = 'https://concam-gestion.vercel.app';
+const CONCAM_API_URL = 'https://concam-gestion-mu.vercel.app';
 const CONCAM_API_KEY = (process.env.CONCAM_API_KEY || '').trim();
 const SITE_ID = 'concam2';
 
