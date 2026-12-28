@@ -1,0 +1,250 @@
+================================================================================
+AGENCE CONCAM — IMAGES À GÉNÉRER (MANUS)
+Liste des services dont les visuels actuels sont des esquisses provisoires
+à remplacer par de vraies images dans le style du site.
+================================================================================
+
+IMPORTANT — CONVENTION DE FICHIERS (pour une intégration automatique)
+--------------------------------------------------------------------------------
+Chaque image ci-dessous indique son NOM DE FICHIER ATTENDU. Si Manus produit les
+images sous ces noms exacts (ou si vous me les envoyez en m'indiquant le numéro),
+l'intégration sur le site se fait sans autre manipulation.
+
+FORMAT ATTENDU POUR TOUTES LES IMAGES
+--------------------------------------------------------------------------------
+- Format : paysage 3:2 (idéalement 1400 × 933 px ou plus, ex. 1600 × 1067)
+- Style général du site : photographies professionnelles de type « studio / mockup »,
+  lumière douce et naturelle, arrière-plan clair et épuré (gris clair, blanc cassé
+  ou marine sombre pour certaines), compositions organisées et aérées.
+- Palette CONCAM à respecter :
+  Rouge   #B01E23   (couleur principale)
+  Bleu    #1878C0
+  Orange  #F07800
+  Crème   #F2E9D5
+  Marine  #1A1A1A / #003048
+- NE PAS inclure le logo CONCAM dans les images (il est ajouté par le site).
+- Les titres en surimpression (ex. « MOTION DESIGN ») sont les bienvenus mais
+  facultatifs : mieux vaut un texte propre qu'un texte déformé — sinon, laisser
+  l'image sans texte.
+- Aucune marque réelle d'un tiers (pas de logos Apple, Samsung, Adobe, etc.).
+
+================================================================================
+PRIORITÉ 1 — CRÉATION DE CONTENU AUDIOVISUEL (7 images)
+Famille : Création de contenu audiovisuel — pôle Création & Design
+================================================================================
+
+[1] Fichier attendu : service-creation-contenu-audiovisuel.jpg
+    (couverture de la famille — très visible : accueil, méga-menu, pôles)
+    Scène : caméra de cinéma professionnelle sur trépied, éclairages studio
+    (softbox), fond sombre élégant, ambiance de tournage en cours.
+    CONSIGNE MANUS : « Photographie professionnelle d'un plateau de tournage
+    vidéo haut de gamme : caméra de cinéma sur trépied, éclairage softbox,
+    écran de contrôle, fond sombre bleu nuit élégant avec accents rouges et
+    orange, lumière cinématographique, composition paysage 3:2, style studio
+    premium, sans texte, sans logo. »
+
+[2] Fichier attendu : service-capsules-video-institutionnelles.jpg
+    Scène : tournage d'une capsule institutionnelle — intervenant en costume
+    face caméra, micro-cravate, fond d'bureau flouté.
+    CONSIGNE MANUS : « Photographie professionnelle d'un tournage de vidéo
+    institutionnelle : dirigeant africain en costume face à une caméra
+    professionnelle, micro-cravate, lumière douce, arrière-plan de bureau
+    moderne légèrement flouté, ambiance premium, paysage 3:2, sans texte. »
+
+[3] Fichier attendu : service-clips-spots-publicitaires.jpg
+    Scène : plateau de production publicitaire — clap de film, caméra,
+    projecteurs colorés, décor construit.
+    CONSIGNE MANUS : « Photographie professionnelle d'un plateau de production
+    publicitaire : clap de cinéma, caméra broadcast, projecteurs avec faisceaux
+    colorés rouge et orange, décor construit, ambiance dynamique et créative,
+    paysage 3:2, sans texte ni logo. »
+
+[4] Fichier attendu : service-couverture-audiovisuelle-evenements.jpg
+    Scène : couverture multi-caméras d'un forum ou séminaire — salle de
+    conférence, caméra à l'avant-plan, pupitre et écran géant en fond.
+    CONSIGNE MANUS : « Photographie professionnelle de la couverture médiatique
+    d'un forum : caméra broadcast au premier plan, salle de conférence
+    institutionnelle avec écran géant et pupitre en arrière-plan, lumière
+    d'événement, paysage 3:2, sans texte. »
+
+[5] Fichier attendu : service-motion-design-et-animation.jpg
+    Scène : poste de motion design — écran affichant une timeline d'animation
+    et des formes graphiques rouges/orange, tablette graphique, studio sombre.
+    CONSIGNE MANUS : « Photographie professionnelle d'un poste de motion design :
+    grand écran affichant une timeline d'animation avec formes géométriques
+    rouges, bleues et orange, tablette graphique et stylet, bureau sombre et
+    élégant, ambiance tech créative, paysage 3:2, sans texte lisible. »
+
+[6] Fichier attendu : service-photographie-professionnelle.jpg
+    Scène : studio photo — appareil reflex, softbox, fond cyclorama, produit
+    posé pour un shooting.
+    CONSIGNE MANUS : « Photographie professionnelle d'un studio photo : appareil
+    reflex sur trépied, softbox allumé, fond cyclorama gris clair, petit produit
+    posé sur table de shooting, lumière studio douce, paysage 3:2, sans texte. »
+
+[7] Fichier attendu : service-montage-et-post-production.jpg
+    Scène : suite de montage — double écran affichant une timeline de montage
+    vidéo et des vagues audio, ambiance studio sombre éclairée par les écrans.
+    CONSIGNE MANUS : « Photographie professionnelle d'une suite de montage vidéo :
+    double écran affichant une timeline de montage et des formes d'onde audio,
+    clavier rétroéclairé, pièce sombre éclairée par les écrans, ambiance high-tech,
+    paysage 3:2, sans texte lisible. »
+
+================================================================================
+PRIORITÉ 2 — SERVICES DIGITAUX (5 images)
+Famille : Services digitaux — pôle Création & Design
+================================================================================
+
+[8] Fichier attendu : service-services-digitaux.jpg
+    (couverture de la famille — très visible : accueil, méga-menu, pôles)
+    Scène : espace de travail digital moderne — ordinateur portable affichant un
+    tableau de bord élégant, smartphone à côté, plantes, bureau clair.
+    CONSIGNE MANUS : « Photographie professionnelle d'un espace de travail
+    digital moderne : ordinateur portable affichant un tableau de bord
+    d'administration élégant aux couleurs rouges et bleues, smartphone posé à
+    côté, bureau clair en bois, petite plante verte, lumière naturelle, paysage
+    3:2, sans texte lisible, sans logo de marque. »
+
+[9] Fichier attendu : service-sites-web-sur-mesure-full-stack.jpg
+    Scène : conception de site web — écran affichant une maquette de site
+    professionnel + fenêtre de code, carnet de croquis à côté.
+    CONSIGNE MANUS : « Photographie professionnelle d'une conception de site web :
+    écran d'ordinateur affichant une maquette de site institutionnel moderne et
+    une fenêtre de code à côté, carnet de croquis et crayon sur le bureau, fond
+    clair épuré, paysage 3:2, sans texte lisible. »
+
+[10] Fichier attendu : service-applications-mobiles.jpg
+     Scène : applications mobiles — smartphone au premier plan affichant une
+     interface moderne, maquettes d'écrans flottantes en arrière-plan.
+     CONSIGNE MANUS : « Photographie professionnelle de développement d'applications
+     mobiles : smartphone au premier plan affichant une interface d'application
+     moderne épurée, maquettes d'écrans flottantes autour, fond clair dégradé
+     bleu et blanc, ambiance tech premium, paysage 3:2, sans texte lisible. »
+
+[11] Fichier attendu : service-logiciels-gestion-interne.jpg
+     Scène : logiciel de gestion — ordinateur de bureau affichant un tableau de
+     bord de gestion (graphiques, tableaux, KPI) dans un environnement de bureau.
+     CONSIGNE MANUS : « Photographie professionnelle d'un logiciel de gestion
+     d'entreprise : écran de bureau affichant un tableau de bord avec graphiques
+     et indicateurs colorés, environnement de bureau institutionnel moderne et
+     lumineux, paysage 3:2, sans texte lisible. »
+
+[12] Fichier attendu : service-workflows-internes-automatisation.jpg
+     Scène : automatisation de workflow — écran affichant un diagramme de flux
+     connecté (nœuds et flèches), ambiance tech claire.
+     CONSIGNE MANUS : « Photographie professionnelle d'un système de workflow :
+     écran affichant un diagramme de flux de validation avec nœuds connectés et
+     flèches colorées, ambiance moderne et claire, style tech institutionnel,
+     paysage 3:2, sans texte lisible. »
+
+================================================================================
+PRIORITÉ 3 — CONSEIL EN COMMUNICATION (5 images)
+Famille : Conseil en communication — pôle Création & Design (EN TÊTE DU CATALOGUE)
+================================================================================
+
+[13] Fichier attendu : service-conseil-en-communication.jpg
+     (couverture de la famille — très visible : tête du catalogue, accueil, pôles)
+     Scène : réunion de conseil en communication — deux professionnels autour
+     d'une table avec documents de stratégie, tablette, ambiance bureau premium.
+     CONSIGNE MANUS : « Photographie professionnelle d'une réunion de conseil en
+     communication : deux professionnels africains autour d'une table de réunion
+     avec documents de stratégie imprimés et tablette, salle de réunion moderne
+     et lumineuse, ambiance premium institutionnelle, paysage 3:2, sans texte. »
+
+[14] Fichier attendu : service-plan-de-communication.jpg
+     Scène : plan de communication imprimé — document relié posé sur un bureau
+     avec calendrier, stylo et lunettes, mise en page visible mais floue.
+     CONSIGNE MANUS : « Photographie professionnelle d'un plan de communication
+     imprimé : document relié élégant posé sur un bureau clair, calendrier annuel,
+     stylo et lunettes à côté, mise en page abstraite non lisible, lumière douce,
+     paysage 3:2, style corporate premium, sans texte lisible. »
+
+[15] Fichier attendu : service-elaboration-strategie-communication.jpg
+     Scène : atelier de stratégie — tableau blanc ou mur avec notes adhésives et
+     diagramme de positionnement, collaborateurs en discussion.
+     CONSIGNE MANUS : « Photographie professionnelle d'un atelier de stratégie de
+     communication : mur ou tableau blanc avec notes adhésives colorées rouges et
+     orange et diagramme de positionnement, deux collaborateurs en discussion,
+     bureau moderne lumineux, paysage 3:2, sans texte lisible. »
+
+[16] Fichier attendu : service-gestion-image-personnalite.jpg
+     Scène : coaching média d'une personnalité — plateau TV avec micro, éclairage
+     de portrait, silhouette en train de s'exprimer.
+     CONSIGNE MANUS : « Photographie professionnelle d'un coaching média :
+     plateau d'interview télévision avec micro professionnel et éclairage de
+     portrait, personnalité africaine élégante en pleine prise de parole, fond
+     de studio bleu nuit, ambiance prestige, paysage 3:2, sans texte. »
+
+[17] Fichier attendu : service-gestion-image-produit-marque.jpg
+     Scène : image de marque — produits élégants avec packaging neutre, brand
+     book ouvert à côté, mise en scène premium.
+     CONSIGNE MANUS : « Photographie professionnelle d'une mise en scène de marque :
+     produits avec packaging neutre élégant sur fond clair, brand book ouvert
+     présentant des pages de palette de couleurs, échantillons de matériaux,
+     lumière studio premium, paysage 3:2, sans texte lisible, sans logo réel. »
+
+================================================================================
+PRIORITÉ 4 — PRODUITS VIERGES DE LA BOUTIQUE (7 images)
+Page : Boutique — produits vendus « sans marquage »
+Style : photographie produit propre, arrière-plan clair, AUCUN logo ni motif,
+l'accent étant mis sur le fait que le produit est nu et prêt à personnaliser.
+================================================================================
+
+[18] Fichier attendu : produit-stylos-vierge.jpg
+     CONSIGNE MANUS : « Photographie professionnelle de stylos publicitaires
+     vierges sans aucun logo : trois stylos élégants rouges et blancs alignés
+     en diagonale sur fond gris clair de studio, lumière douce, ombre légère,
+     style e-commerce premium, paysage 3:2, sans texte ni logo. »
+
+[19] Fichier attendu : produit-mugs-vierge.jpg
+     CONSIGNE MANUS : « Photographie professionnelle de mugs blancs vierges sans
+     aucun marquage : deux mugs en céramique blanche posés sur une surface claire,
+     lumière studio douce, ombres douces, style e-commerce premium, paysage 3:2,
+     sans texte ni logo. »
+
+[20] Fichier attendu : produit-tshirts-vierge.jpg
+     CONSIGNE MANUS : « Photographie professionnelle de t-shirts vierges sans
+     aucun motif : t-shirts rouges et blancs soigneusement pliés ou présentés
+     sur cintres, fond gris clair de studio, lumière douce, style e-commerce
+     premium, paysage 3:2, sans texte ni logo. »
+
+[21] Fichier attendu : produit-casquettes-vierge.jpg
+     CONSIGNE MANUS : « Photographie professionnelle de casquettes vierges sans
+     aucun badge : deux casquettes bleues et blanches posées sur fond gris clair,
+     broderie absente, lumière studio douce, style e-commerce premium, paysage
+     3:2, sans texte ni logo. »
+
+[22] Fichier attendu : produit-sacs-vierge.jpg
+     CONSIGNE MANUS : « Photographie professionnelle de tote bags vierges sans
+     aucune impression : sacs en toile naturelle avec poignées, posés debout sur
+     fond clair de studio, lumière douce, style e-commerce premium, paysage 3:2,
+     sans texte ni logo. »
+
+[23] Fichier attendu : produit-cles-usb-vierge.jpg
+     CONSIGNE MANUS : « Photographie professionnelle de clés USB vierges sans
+     gravure : clés USB métal brossé et boîtiers colorés alignés sur fond clair,
+     macro lumière studio, style e-commerce premium, paysage 3:2, sans texte
+     ni logo. »
+
+[24] Fichier attendu : produit-carnets-vierge.jpg
+     CONSIGNE MANUS : « Photographie professionnelle de carnets vierges sans
+     marquage : carnets à couverture rigide marine et spirale argentée, posés
+     en pile sur fond clair de studio, lumière douce, style e-commerce premium,
+     paysage 3:2, sans texte ni logo. »
+
+================================================================================
+RÉCAPITULATIF — 24 IMAGES
+================================================================================
+Priorité 1 · Audiovisuel ........ 7 images  [1] à [7]
+Priorité 2 · Digital ............ 5 images  [8] à [12]
+Priorité 3 · Conseil ............ 5 images  [13] à [17]
+Priorité 4 · Produits vierges ... 7 images  [18] à [24]
+
+Les images actuelles (esquisses temporaires) continuent de s'afficher
+correctement sur le site en attendant les remplacements.
+
+INTÉGRATION : envoyez-moi les images générées (n'importe quels noms, ou
+idéalement les noms de fichiers indiqués) et je les intègre avec l'optimisation
+de taille habituelle — chaque remplacement se propage automatiquement sur
+toutes les pages du site (fiches services, méga-menu, couvertures, pôles).
+================================================================================
