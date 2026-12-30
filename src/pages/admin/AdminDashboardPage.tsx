@@ -6,6 +6,7 @@ import {
   FileText,
   Film,
   BarChart3,
+  ClipboardList,
   FolderOpen,
   ShoppingBag,
   History,
@@ -34,6 +35,7 @@ import { AdminUsersModule } from './AdminUsersModule';
 import { AdminVitrineMediaModule } from './AdminVitrineMediaModule';
 import { AdminBoutiqueModule } from './AdminBoutiqueModule';
 import { AdminStatistiquesModule } from './AdminStatistiquesModule';
+import { AdminCommandesServicesModule } from './AdminCommandesServicesModule';
 import { AdminChatbotModule } from './AdminChatbotModule';
 import type { AdminUser } from '../../types';
 
@@ -48,6 +50,7 @@ type AdminTabId =
   | 'messagerie'
   | 'mediatheque'
   | 'boutique'
+  | 'commandes-services'
   | 'statistiques'
   | 'audit'
   | 'users';
@@ -68,6 +71,7 @@ const NAV_ITEMS: Array<{
   { id: 'messagerie', label: 'Messagerie', icon: MessageSquare },
   { id: 'mediatheque', label: 'Médiathèque', icon: FolderOpen },
   { id: 'boutique', label: 'Boutique', icon: ShoppingBag },
+  { id: 'commandes-services', label: 'Commandes de services', icon: ClipboardList },
   { id: 'statistiques', label: 'Statistiques', icon: BarChart3 },
   { id: 'audit', label: "Journal d'audit", icon: History },
   { id: 'users', label: 'Utilisateurs & Rôles', icon: Shield, adminOnly: true },
@@ -269,6 +273,7 @@ export function AdminDashboardPage({ onDataChanged }: { onDataChanged: () => voi
           {activeTab === 'messagerie' && <AdminMessagesModule />}
           {activeTab === 'mediatheque' && <AdminMediaModule />}
           {activeTab === 'boutique' && <AdminBoutiqueModule onDataChanged={onDataChanged} />}
+          {activeTab === 'commandes-services' && <AdminCommandesServicesModule />}
           {activeTab === 'statistiques' && <AdminStatistiquesModule />}
           {activeTab === 'audit' && <AdminAuditModule />}
           {activeTab === 'users' && user.role === 'admin' && (

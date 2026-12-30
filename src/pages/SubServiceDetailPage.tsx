@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Check,
   ChevronRight,
+  ClipboardList,
   MessageCircle,
   Phone,
 } from 'lucide-react';
@@ -294,8 +295,17 @@ export function SubServiceDetailPage({
 
               <div className="mt-7 space-y-3">
                 <Link
-                  to={`/contact?famille=${family.slug}&service=${encodeURIComponent(sub.nom)}`}
+                  to={`/commander-un-service?famille=${family.slug}&service=${sub.slug}`}
                   className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 text-sm sm:text-base font-bold text-white bg-[#B01E23] hover:bg-[#7A1A1E] rounded-md shadow-md transition-colors"
+                >
+                  <ClipboardList className="w-4.5 h-4.5" strokeWidth={1.5} />
+                  <span>Commander ce service</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                </Link>
+
+                <Link
+                  to={`/contact?famille=${family.slug}&service=${encodeURIComponent(sub.nom)}`}
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-[#1A1A1A] bg-white hover:bg-black/5 border border-black/15 rounded-md transition-colors"
                 >
                   <span>Demander un devis pour ce service</span>
                   <ArrowRight className="w-4 h-4" strokeWidth={1.5} />

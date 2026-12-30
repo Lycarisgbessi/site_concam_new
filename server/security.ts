@@ -310,3 +310,4 @@ export const loginRateBucket = new Map<string, number[]>();
 export const contactRateBucket = new Map<string, number[]>();
 export const commandeRateBucket = new Map<string, number[]>();
 export const visiteRateBucket = new Map<string, number[]>();
+export const commandeServiceRateBucket = new Map<string, number[]>();

@@ -8,6 +8,8 @@ import {
   boutiqueConfigSchema,
   chatbotConfigSchema,
   commandeSchema,
+  commandeServiceSchema,
+  commandeServiceStatutSchema,
   commandeStatutSchema,
   contactFormSchema,
   contactSettingsSchema,
@@ -41,6 +43,7 @@ import {
 import {
   clearSessionCookie,
   commandeRateBucket,
+  commandeServiceRateBucket,
   contactRateBucket,
   visiteRateBucket,
   dispatchTransactionalEmail,
@@ -715,6 +718,73 @@ function enrichirProduit(r: Record<string, unknown>, mediaMap: MediaMap): Produi
       // la traçabilité ne doit jamais casser la navigation du visiteur
     }
     res.status(204).end();
+  }));
+
+  // ==========================================
+  // COMMANDE DE SERVICE PRÉCIS : le visiteur choisit la famille, le service
+  // exact et ses options, puis transmet sa demande — traquée comme une commande.
+  // ==========================================
+  router.post('/commandes-services', ah(async (req, res) => {
+    const ip = getClientIp(req);
+    const rl = checkRateLimit(commandeServiceRateBucket, ip, 8, 10 * 60 * 1000);
+    if (!rl.allowed) {
+      res.status(429).json({ error: 'Trop de demandes. Merci de réessayer dans quelques minutes.' });
+      return;
+    }
+    const parsed = commandeServiceSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: parsed.error.issues[0]?.message ?? 'Formulaire de commande invalide.',
+        details: parsed.error.flatten().fieldErrors,
+      });
+      return;
+    }
+    const d = parsed.data;
+    const serviceRow = await db.one<{ service_nom: string; famille_nom: string; famille_slug: string }>(
+      `SELECT s.nom AS service_nom, f.nom AS famille_nom, f.slug AS famille_slug
+       FROM sous_service s
+       JOIN famille_service f ON f.id = s.famille_id
+       WHERE s.slug = $1 AND f.slug = $2 AND s.deleted_at IS NULL AND s.publie = 1`,
+      [d.serviceSlug, d.familleSlug],
+    );
+    if (!serviceRow) {
+      res.status(404).json({ error: 'Service introuvable ou momentanément indisponible.' });
+      return;
+    }
+    const reference =
+      'SRV-' +
+      new Date().toISOString().slice(0, 10).replace(/-/g, '') +
+      '-' +
+      crypto.randomBytes(3).toString('hex').toUpperCase();
+    await db.run(
+      `INSERT INTO commande_service (id, reference, famille_slug, famille_nom, service_slug, service_nom,
+          quantite, options_json, details, delai_souhaite, budget_indicatif, nom_client, telephone,
+          courriel, organisation, statut, created_at, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'nouvelle', $16, $16)`,
+      [
+        crypto.randomUUID(),
+        reference,
+        serviceRow.famille_slug,
+        serviceRow.famille_nom,
+        d.serviceSlug,
+        serviceRow.service_nom,
+        d.quantite ?? null,
+        d.options && d.options.length > 0 ? JSON.stringify(d.options) : null,
+        d.details,
+        d.delaiSouhaite ?? '',
+        d.budgetIndicatif ?? '',
+        d.nomClient,
+        d.telephone,
+        d.courriel,
+        d.organisation ?? '',
+        nowIso(),
+      ],
+    );
+    res.status(201).json({
+      success: true,
+      reference,
+      message: 'Votre demande de service a bien été transmise à l’Agence CONCAM.',
+    });
   }));
 
   // ==========================================
@@ -2508,6 +2578,52 @@ function enrichirProduit(r: Record<string, unknown>, mediaMap: MediaMap): Produi
         created_at: String(r.created_at),
       })),
     });
+  }));
+
+  // ==========================================
+  // MODULE 12 : COMMANDES DE SERVICES PRÉCIS
+  // ==========================================
+  router.get('/admin/commandes-services', requireAuth, ah(async (_req, res) => {
+    const rows = (await db.all(
+      'SELECT * FROM commande_service ORDER BY created_at DESC LIMIT 300',
+    )) as Array<Record<string, unknown>>;
+    res.json({
+      commandes: rows.map((r) => ({
+        ...r,
+        quantite: r.quantite === null || r.quantite === undefined ? null : Number(r.quantite),
+        options: Array.isArray(r.options_json) ? r.options_json : [],
+      })),
+    });
+  }));
+
+  router.patch('/admin/commandes-services/:id', requireAuth, ah(async (req: AuthenticatedRequest, res) => {
+    const parsed = commandeServiceStatutSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Statut invalide.' });
+      return;
+    }
+    const existant = await db.one<{ reference: string }>(
+      'SELECT reference FROM commande_service WHERE id = $1',
+      [req.params.id],
+    );
+    if (!existant) {
+      res.status(404).json({ error: 'Commande de service introuvable.' });
+      return;
+    }
+    await db.run('UPDATE commande_service SET statut = $1, updated_at = $2 WHERE id = $3', [
+      parsed.data.statut,
+      nowIso(),
+      req.params.id,
+    ]);
+    await logAudit({
+      utilisateurId: req.adminUser!.sub,
+      utilisateurNom: req.adminUser!.nom,
+      action: 'modification',
+      entite: 'commande_service',
+      entiteId: existant.reference,
+      details: { statut: parsed.data.statut },
+    });
+    res.json({ success: true });
   }));
 
   return router;

@@ -273,3 +273,31 @@ export interface BoutiqueConfig {
   devise: string;
   zones_livraison: ZoneLivraison[];
 }
+
+export type CommandeServiceStatut = 'nouvelle' | 'confirmee' | 'en_cours' | 'livree' | 'annulee';
+
+export interface OptionChoisie {
+  label: string;
+  valeur: string;
+}
+
+export interface CommandeService {
+  id: string;
+  reference: string;
+  famille_slug: string;
+  famille_nom: string;
+  service_slug: string;
+  service_nom: string;
+  quantite: number | null;
+  options: OptionChoisie[];
+  details: string;
+  delai_souhaite: string;
+  budget_indicatif: string;
+  nom_client: string;
+  telephone: string;
+  courriel: string;
+  organisation: string;
+  statut: CommandeServiceStatut;
+  created_at: string;
+  updated_at: string;
+}

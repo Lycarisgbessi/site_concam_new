@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
+  ArrowRight,
   CheckCircle2,
+  ClipboardList,
   Clock,
   ExternalLink,
   Mail,
@@ -182,6 +184,27 @@ export function ContactPage({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Colonne gauche : Formulaire structuré */}
           <div className="lg:col-span-7 bg-white rounded-2xl border border-black/10 p-6 sm:p-10">
+            {/* Commande de service précis : accès direct au formulaire dédié */}
+            <div className="mb-7 rounded-xl bg-[#1A1A1A] text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <p className="font-display text-sm font-bold flex items-center gap-2">
+                  <ClipboardList className="w-4 h-4 text-[#F07800]" strokeWidth={1.5} />
+                  Commander un service précis
+                </p>
+                <p className="text-xs text-white/70 mt-1 leading-relaxed">
+                  Rédaction d’articles, parution dans le magazine Réussite, publicité web,
+                  capsule vidéo, enseignes… Choisissez le service exact et transmettez votre
+                  commande avec référence de suivi.
+                </p>
+              </div>
+              <Link
+                to="/commander-un-service"
+                className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold bg-white text-[#B01E23] hover:bg-[#F4F3F3] rounded-md transition-colors whitespace-nowrap shrink-0"
+              >
+                Commander
+                <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </Link>
+            </div>
             {submittedId ? (
               <div className="py-10 text-center space-y-4">
                 <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-700 mx-auto flex items-center justify-center">

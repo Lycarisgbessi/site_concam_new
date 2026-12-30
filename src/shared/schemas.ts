@@ -280,6 +280,34 @@ export const boutiqueConfigSchema = z.object({
   zones_livraison: z.array(zoneLivraisonSchema).min(1, 'Au moins une zone de livraison est requise.').max(20),
 });
 
+export const COMMANDE_SERVICE_STATUTS = ['nouvelle', 'confirmee', 'en_cours', 'livree', 'annulee'] as const;
+
+export const commandeServiceSchema = z.object({
+  familleSlug: z.string().trim().min(2, 'Veuillez choisir une famille de services.').max(80),
+  serviceSlug: z.string().trim().min(2, 'Veuillez choisir le service souhaité.').max(120),
+  quantite: z.number().int('La quantité doit être un entier.').min(1, 'Quantité minimum : 1.').max(9999).optional(),
+  options: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).max(120),
+        valeur: z.string().trim().min(1, 'Valeur d’option requise.').max(300),
+      }),
+    )
+    .max(10)
+    .optional(),
+  details: z.string().trim().min(10, 'Veuillez décrire votre besoin (10 caractères minimum).').max(5000),
+  delaiSouhaite: z.string().trim().max(80).optional().default(''),
+  budgetIndicatif: z.string().trim().max(80).optional().default(''),
+  nomClient: z.string().trim().min(2, 'Veuillez saisir votre nom complet.').max(120),
+  telephone: z.string().trim().min(8, 'Veuillez saisir un numéro de téléphone valide.').max(40),
+  courriel: z.string().trim().email('Veuillez saisir une adresse courriel valide.').max(180),
+  organisation: z.string().trim().max(160).optional().default(''),
+});
+
+export const commandeServiceStatutSchema = z.object({
+  statut: z.enum(COMMANDE_SERVICE_STATUTS, { message: 'Statut de commande de service invalide.' }),
+});
+
 export const commandeStatutSchema = z.object({
   statut: z.enum(COMMANDE_STATUTS, { message: 'Statut de commande invalide.' }),
 });

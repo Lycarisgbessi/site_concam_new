@@ -325,6 +325,32 @@ CREATE TABLE IF NOT EXISTS statistique_visite (
 CREATE INDEX IF NOT EXISTS idx_statistique_visite_created ON statistique_visite (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_statistique_visite_chemin ON statistique_visite (chemin);
 
+CREATE TABLE IF NOT EXISTS commande_service (
+  id UUID PRIMARY KEY,
+  reference TEXT NOT NULL UNIQUE,
+  famille_slug TEXT NOT NULL,
+  famille_nom TEXT NOT NULL DEFAULT '',
+  service_slug TEXT NOT NULL,
+  service_nom TEXT NOT NULL,
+  quantite INTEGER,
+  options_json JSONB,
+  details TEXT NOT NULL,
+  delai_souhaite TEXT NOT NULL DEFAULT '',
+  budget_indicatif TEXT NOT NULL DEFAULT '',
+  nom_client TEXT NOT NULL,
+  telephone TEXT NOT NULL,
+  courriel TEXT NOT NULL,
+  organisation TEXT NOT NULL DEFAULT '',
+  statut TEXT NOT NULL DEFAULT 'nouvelle' CHECK (statut IN ('nouvelle', 'confirmee', 'en_cours', 'livree', 'annulee')),
+  deleted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_commande_service_created ON commande_service (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_commande_service_statut ON commande_service (statut, deleted_at);
+
+
 `;
 
 /**
@@ -394,6 +420,32 @@ CREATE TABLE IF NOT EXISTS statistique_visite (
 
 CREATE INDEX IF NOT EXISTS idx_statistique_visite_created ON statistique_visite (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_statistique_visite_chemin ON statistique_visite (chemin);
+
+CREATE TABLE IF NOT EXISTS commande_service (
+  id UUID PRIMARY KEY,
+  reference TEXT NOT NULL UNIQUE,
+  famille_slug TEXT NOT NULL,
+  famille_nom TEXT NOT NULL DEFAULT '',
+  service_slug TEXT NOT NULL,
+  service_nom TEXT NOT NULL,
+  quantite INTEGER,
+  options_json JSONB,
+  details TEXT NOT NULL,
+  delai_souhaite TEXT NOT NULL DEFAULT '',
+  budget_indicatif TEXT NOT NULL DEFAULT '',
+  nom_client TEXT NOT NULL,
+  telephone TEXT NOT NULL,
+  courriel TEXT NOT NULL,
+  organisation TEXT NOT NULL DEFAULT '',
+  statut TEXT NOT NULL DEFAULT 'nouvelle' CHECK (statut IN ('nouvelle', 'confirmee', 'en_cours', 'livree', 'annulee')),
+  deleted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_commande_service_created ON commande_service (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_commande_service_statut ON commande_service (statut, deleted_at);
+
 
 `;
 

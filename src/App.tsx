@@ -16,6 +16,7 @@ const ServiceFamilyPage = lazy(() => import('./pages/ServiceFamilyPage').then((m
 const SubServiceDetailPage = lazy(() => import('./pages/SubServiceDetailPage').then((m) => ({ default: m.SubServiceDetailPage })));
 const GalleryPage = lazy(() => import('./pages/GalleryPage').then((m) => ({ default: m.GalleryPage })));
 const BoutiquePage = lazy(() => import('./pages/BoutiquePage').then((m) => ({ default: m.BoutiquePage })));
+const ServiceOrderPage = lazy(() => import('./pages/ServiceOrderPage').then((m) => ({ default: m.ServiceOrderPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
 const LegalPage = lazy(() => import('./pages/LegalPage').then((m) => ({ default: m.LegalPage })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
@@ -113,6 +114,7 @@ export default function App() {
       void import('./pages/GalleryPage');
       void import('./pages/ContactPage');
       void import('./pages/BoutiquePage');
+      void import('./pages/ServiceOrderPage');
       void import('./pages/AboutPage');
       void import('./pages/LegalPage');
       void import('./pages/NotFoundPage');
@@ -181,6 +183,7 @@ export default function App() {
                   }
                 />
                 <Route path="/boutique" element={<BoutiquePage />} />
+                <Route path="/commander-un-service" element={<ServiceOrderPage />} />
                 <Route path="/produits" element={<Navigate to="/boutique" replace />} />
                 <Route
                   path="/galerie"
