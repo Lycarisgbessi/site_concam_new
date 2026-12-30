@@ -48,6 +48,48 @@ async function flushVersConcam(): Promise<void> {
   }
 }
 
+export interface CommandeConcamPayload {
+  service: string;
+  clientNom: string;
+  clientEmail?: string;
+  clientTel?: string;
+  montant?: number;
+  details?: string;
+}
+
+/**
+ * Transmet une commande du site à CONCAM Gestion (contrat receiveWebOrder :
+ * site + service + clientNom obligatoires). Attendant avec garde-fou de 5 s :
+ * sur un runtime serverless, un fetch non attendu peut être gelé après la
+ * réponse — ici la transmission part toujours, sans jamais bloquer ni faire
+ * échouer la commande du client (échec silencieux, la commande reste dans la
+ * base du site et le tableau de bord).
+ */
+export async function transmettreCommandeConcam(payload: CommandeConcamPayload): Promise<void> {
+  if (!CONCAM_API_KEY) return;
+  try {
+    const controleur = new AbortController();
+    const minuteur = setTimeout(() => controleur.abort(), 5000);
+    await fetch(`${CONCAM_API_URL}/api/ingest/orders`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': CONCAM_API_KEY },
+      body: JSON.stringify({ site: SITE_ID, ...payload }),
+      signal: controleur.signal,
+    }).finally(() => clearTimeout(minuteur));
+  } catch {
+    // Gestion injoignable : la commande reste enregistrée dans la base du site.
+  }
+}
+
+/** « 3 000 000 GNF » → 3000000 ; texte non purement numérique → undefined. */
+export function budgetEnNombre(texte?: string): number | undefined {
+  if (!texte) return undefined;
+  const net = texte.trim().replace(/\u00A0/g, ' ');
+  if (!/^[\d\s.,]{1,20}(\s*(gnf|fg|frs?))?\.?$/i.test(net)) return undefined;
+  const n = Number(net.replace(/[^\d]/g, ''));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 2_000_000_000) : undefined;
+}
+
 /** Branche le pont sur le serveur Express du site. */
 export function brancherPontConcam(app: Express): void {
   app.use((req: Request, _res: Response, next: NextFunction) => {

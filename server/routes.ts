@@ -58,6 +58,7 @@ import {
   type AuthenticatedRequest,
 } from './security.js';
 import { ah } from './asyncHandler.js';
+import { budgetEnNombre, transmettreCommandeConcam } from './web-bridge.js';
 import { deleteUpload, isUploadName, makeUploadName, saveUpload } from './storage.js';
 
 // Les fichiers arrivent en mémoire puis sont enregistrés dans PostgreSQL (voir storage.ts) :
@@ -678,6 +679,19 @@ function enrichirProduit(r: Record<string, unknown>, mediaMap: MediaMap): Produi
         nowIso(),
       ],
     );
+    // Transmission à CONCAM Gestion (unité Média-Presse) — toujours tentée,
+    // jamais bloquante : l'échec ne fait pas échouer la commande du client.
+    await transmettreCommandeConcam({
+      service: `${produitRow.nom} (${d.type === 'achat' ? `achat ×${d.quantite}` : `location · ${d.jours} j`})`,
+      clientNom: d.nom_client,
+      clientEmail: d.courriel || undefined,
+      clientTel: d.telephone,
+      montant: total,
+      details: `Référence ${reference} · Sous-total ${sousTotal.toLocaleString('fr-FR')} GNF · Livraison ${zone.nom} (${zone.tarif_gnf.toLocaleString('fr-FR')} GNF)` +
+        (d.organisation ? ` · Organisation : ${d.organisation}` : '') +
+        (d.adresse_livraison ? ` · Adresse : ${d.adresse_livraison}` : '') +
+        (d.note ? ` · Note : ${d.note}` : ''),
+    });
     res.status(201).json({
       success: true,
       reference,
@@ -780,6 +794,29 @@ function enrichirProduit(r: Record<string, unknown>, mediaMap: MediaMap): Produi
         nowIso(),
       ],
     );
+    // Transmission à CONCAM Gestion (unité Média-Presse) — même contrat que
+    // les commandes boutique, jamais bloquante pour le visiteur.
+    const detailsService = [
+      `Référence ${reference}`,
+      d.quantite ? `Quantité : ${d.quantite}` : '',
+      d.options && d.options.length > 0
+        ? `Options : ${d.options.map((o) => `${o.label} = ${o.valeur}`).join(', ')}`
+        : '',
+      d.delaiSouhaite ? `Délai souhaité : ${d.delaiSouhaite}` : '',
+      d.budgetIndicatif ? `Budget indicatif : ${d.budgetIndicatif}` : '',
+      d.organisation ? `Organisation : ${d.organisation}` : '',
+      `Besoin : ${d.details}`,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    await transmettreCommandeConcam({
+      service: `${serviceRow.famille_nom} › ${serviceRow.service_nom}`,
+      clientNom: d.nomClient,
+      clientEmail: d.courriel || undefined,
+      clientTel: d.telephone,
+      montant: budgetEnNombre(d.budgetIndicatif),
+      details: detailsService,
+    });
     res.status(201).json({
       success: true,
       reference,
