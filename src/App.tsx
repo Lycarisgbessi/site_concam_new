@@ -137,7 +137,7 @@ export default function App() {
         </Suspense>
       ) : (
         <div className="min-h-screen flex flex-col bg-white text-[#1A1A1A]">
-          <Header families={families} />
+          <Header families={families} contact={contact} />
           <div className="flex-1">
             <Suspense fallback={<RouteFallback />}>
               <Routes>

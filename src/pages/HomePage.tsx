@@ -315,7 +315,7 @@ export function HomePage({
         {/* Motifs géométriques officiels CONCAM (extraction du bandeau de l'agence) */}
         <MotifsCorner className="hidden lg:block absolute right-0 top-0 h-[58%] w-auto opacity-90 z-[5]" />
 
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center anim-fade-up">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-left anim-fade-up">
           <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-sm bg-white text-[#1A1A1A] text-xs font-bold tracking-wide shadow-md mb-6" style={{ animationDelay: '120ms' }}>
             <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
               <polygon points="12,2 2,21 22,21" fill="#B01E23" />
@@ -327,20 +327,25 @@ export function HomePage({
           </div>
 
           <h1
-            className="font-display font-extrabold tracking-tight text-white leading-[1.06]"
-            style={{ fontSize: 'clamp(2.25rem, 5vw, 4.25rem)' }}
+            className="font-display font-extrabold tracking-tight text-white leading-[0.98]"
+            style={{ fontSize: 'clamp(3rem, 7.5vw, 5.75rem)' }}
           >
             {page?.hero_titre ?? 'CONCAM'}
           </h1>
 
           <p
-            className="mt-4 font-display font-medium text-white/90 max-w-3xl mx-auto leading-snug"
+            className="mt-5 font-display font-medium text-white/90 max-w-3xl leading-snug"
             style={{ fontSize: 'clamp(1.15rem, 2.2vw, 1.75rem)' }}
           >
             {page?.hero_sous_titre ?? 'Pour une communication bien orchestrée'}
           </p>
 
-          <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <p className="mt-3 text-sm sm:text-base text-white/75 max-w-2xl leading-relaxed">
+            {(contenu.hero_petite_ligne as string) ??
+              'Plus de 14 années d’expérience créative, d’impression et d’édition à Conakry'}
+          </p>
+
+          <div className="mt-9 flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <Link
               to="/contact?intent=devis"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm sm:text-base font-semibold text-white bg-[#B01E23] hover:bg-[#7A1A1E] rounded-md shadow-lg transition-colors whitespace-nowrap"

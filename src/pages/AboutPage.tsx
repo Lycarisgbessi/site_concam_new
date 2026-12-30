@@ -158,12 +158,13 @@ export function AboutPage({
             className="font-display font-extrabold text-white tracking-tight"
             style={{ fontSize: 'clamp(2rem, 4.2vw, 3.5rem)' }}
           >
-            {page?.hero_titre ?? 'Pour une communication bien orchestrée'}
+            {page?.hero_titre ?? 'À propos de CONCAM'}
           </h1>
-          <p className="mt-4 text-base sm:text-lg text-white/85 max-w-2xl mx-auto">
-            {page?.hero_sous_titre ??
-              'Plus de quatorze années d’excellence créative, d’impression et d’édition à Conakry.'}
-          </p>
+          {page?.hero_sous_titre && (
+            <p className="mt-4 text-base sm:text-lg text-white/85 max-w-2xl mx-auto">
+              {page.hero_sous_titre}
+            </p>
+          )}
         </div>
       </section>
 

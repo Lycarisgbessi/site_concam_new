@@ -2449,6 +2449,8 @@ export const SEED_PAGES = [
     media_id: '11111111-1111-4111-8111-111111111101',
     contenu_json: {
       hero_sur_titre: 'Agence de communication 360° · Kaloum, Conakry · Depuis 2012',
+      hero_petite_ligne:
+        'Plus de 14 années d’expérience créative, d’impression et d’édition à Conakry',
       hero_cta_devis: 'Demander un devis',
       hero_cta_services: 'Découvrir nos services',
       hero_mode: 'image',
@@ -2524,8 +2526,8 @@ export const SEED_PAGES = [
   {
     slug: 'a-propos',
     titre: 'À propos — Agence CONCAM',
-    hero_titre: 'Pour une communication bien orchestrée',
-    hero_sous_titre: 'Plus de quatorze années d’excellence créative, d’impression et d’édition à Conakry.',
+    hero_titre: 'À propos de CONCAM',
+    hero_sous_titre: '',
     media_id: '11111111-1111-4111-8111-111111111101',
     contenu_json: {
       frise_histoire: [

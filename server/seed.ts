@@ -1229,6 +1229,42 @@ async function seed(tx: Db): Promise<void> {
     console.log(`[seed] grille dégressive appliquée : ${produitSansGrille.slug}`);
   }
 
+  // 4tredecies. Permutation des héros Accueil ↔ À propos : le titre « Pour une
+  // communication bien orchestrée » reste à l'accueil (avec la petite ligne
+  // d'expérience) ; À propos devient sobre (« À propos de CONCAM »). Idempotent :
+  // seules les valeurs encore égales aux anciennes sont remplacées.
+  {
+    const propos = (await tx.one<{ hero_titre: string }>(
+      "SELECT hero_titre FROM page WHERE slug = 'a-propos'",
+    )) as { hero_titre: string } | undefined;
+    if (propos && propos.hero_titre === 'Pour une communication bien orchestrée') {
+      await tx.run(
+        "UPDATE page SET hero_titre = 'À propos de CONCAM', hero_sous_titre = '', updated_at = $1 WHERE slug = 'a-propos' AND hero_titre = $2",
+        [now, propos.hero_titre],
+      );
+    }
+    const accueil = (await tx.one<{ contenu_json: string }>(
+      "SELECT contenu_json FROM page WHERE slug = 'accueil'",
+    )) as { contenu_json: string } | undefined;
+    if (accueil) {
+      let contenuAccueil: Record<string, unknown> = {};
+      try {
+        contenuAccueil = JSON.parse(accueil.contenu_json || '{}');
+      } catch {
+        contenuAccueil = {};
+      }
+      if (!contenuAccueil.hero_petite_ligne) {
+        contenuAccueil.hero_petite_ligne =
+          'Plus de 14 années d’expérience créative, d’impression et d’édition à Conakry';
+        await tx.run('UPDATE page SET contenu_json = $1, updated_at = $2 WHERE slug = $3', [
+          JSON.stringify(contenuAccueil),
+          now,
+          'accueil',
+        ]);
+      }
+    }
+  }
+
   // 5. Seed Pages
   const pageCount = ((await tx.one('SELECT COUNT(*) as c FROM page')) as { c: number }).c;
   if (pageCount === 0) {

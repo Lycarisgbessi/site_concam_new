@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Search } from 'lucide-react';
+import { nomDeuxLignes, styleFamille } from '../shared/servicesVisuels';
 import { DotGridTexture, ResilientImage } from '../components/ConcamMotifs';
 import { RevealOnScroll } from '../components/MotionPrimitives';
 import {
@@ -264,71 +265,111 @@ export function ServicesIndexPage({
         </section>
       )}
 
-      {/* Grille des 7 familles */}
+      {/* Grille des familles — cartes gaies, chaque famille aux couleurs de la mosaïque */}
       <section className="bg-[#F4F3F3] py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredFamilies.map((fam, idx) => (
-            <RevealOnScroll key={fam.id} delay={idx * 0.04}>
-              <article className="group h-full flex flex-col bg-white rounded-2xl border border-black/8 overflow-hidden hover:border-[#B01E23]/40 transition-colors">
-                <Link
-                  to={`/services/${fam.slug}`}
-                  className="relative aspect-[4/3] bg-[#F4F3F3] overflow-hidden block"
+          {filteredFamilies.map((fam, idx) => {
+            const style = styleFamille(fam.slug);
+            const [ligne1, ligne2] = nomDeuxLignes(fam.nom);
+            const IconeFamille = style.icone;
+            return (
+              <RevealOnScroll key={fam.id} delay={idx * 0.04}>
+                <article
+                  className="group h-full flex flex-col bg-white rounded-2xl border border-black/8 overflow-hidden hover:shadow-xl hover:-translate-y-0.5 transition-all"
+                  style={{
+                    '--fam-couleur': style.couleur,
+                    '--fam-foncee': style.couleurFoncee,
+                  } as CSSProperties}
                 >
-                  <DotGridTexture className="absolute inset-0 opacity-40" />
-                  <ResilientImage
-                    src={fam.media_couverture?.url}
-                    alt={fam.media_couverture?.texte_alternatif || fam.nom}
-                    className="relative z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                </Link>
-                <div className="p-6 flex-1 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#1A1A1A]/65 font-medium mb-2">
-                      <span>{fam.pole}</span>
-                      <span className="font-bold text-[#B01E23] tabular-nums">
-                        {fam.sous_services_count} sous-services
-                      </span>
+                  <Link
+                    to={`/services/${fam.slug}`}
+                    className="relative aspect-[4/3] bg-[#F4F3F3] overflow-hidden block"
+                  >
+                    <DotGridTexture className="absolute inset-0 opacity-40" />
+                    <ResilientImage
+                      src={fam.media_couverture?.url}
+                      alt={fam.media_couverture?.texte_alternatif || fam.nom}
+                      className="relative z-10 w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </Link>
+                  <div
+                    className="p-6 flex-1 flex flex-col justify-between"
+                    style={{ backgroundColor: style.pastel }}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <span
+                          className="-mt-11 w-12 h-12 rounded-full shadow-lg inline-flex items-center justify-center text-white ring-4 ring-white shrink-0"
+                          style={{ backgroundColor: style.couleur }}
+                          aria-hidden="true"
+                        >
+                          <IconeFamille className="w-5 h-5" strokeWidth={1.8} />
+                        </span>
+                        <span
+                          className="rounded-full px-2.5 py-1 text-[10px] font-bold text-white tabular-nums mt-0.5 whitespace-nowrap"
+                          style={{ backgroundColor: style.couleur }}
+                        >
+                          {fam.sous_services_count} sous-services
+                        </span>
+                      </div>
+                      <h2 className="mt-3 font-display text-2xl font-extrabold leading-[1.08] text-[var(--fam-couleur)] group-hover:text-[var(--fam-foncee)] transition-colors">
+                        <Link to={`/services/${fam.slug}`}>
+                          {ligne1}
+                          {ligne2 && (
+                            <>
+                              <br />
+                              {ligne2}
+                            </>
+                          )}
+                        </Link>
+                      </h2>
+                      <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#1A1A1A]/55">
+                        {fam.pole}
+                      </p>
+                      <p className="mt-2.5 text-sm text-[#1A1A1A]/75 leading-relaxed">
+                        {fam.resume}
+                      </p>
+                      <ul
+                        className="mt-4 pt-4 border-t space-y-1.5"
+                        style={{ borderColor: `${style.couleur}2E` }}
+                      >
+                        {(fam.sous_services ?? []).slice(0, 4).map((sub) => (
+                          <li key={sub.id}>
+                            <Link
+                              to={`/services/${fam.slug}/${sub.slug}`}
+                              className="text-xs font-medium text-[#1A1A1A]/80 hover:text-[var(--fam-couleur)] flex items-center justify-between gap-2"
+                            >
+                              <span className="truncate">{sub.nom}</span>
+                              <ArrowRight className="w-3 h-3 shrink-0 opacity-60" />
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                    <h2 className="font-display text-2xl font-extrabold text-[#1A1A1A] group-hover:text-[#B01E23] transition-colors">
-                      <Link to={`/services/${fam.slug}`}>{fam.nom}</Link>
-                    </h2>
-                    <p className="mt-2.5 text-sm text-[#1A1A1A]/75 leading-relaxed">
-                      {fam.resume}
-                    </p>
-                    <ul className="mt-4 pt-4 border-t border-black/8 space-y-1.5">
-                      {(fam.sous_services ?? []).slice(0, 4).map((sub) => (
-                        <li key={sub.id}>
-                          <Link
-                            to={`/services/${fam.slug}/${sub.slug}`}
-                            className="text-xs font-medium text-[#1A1A1A]/80 hover:text-[#B01E23] flex items-center justify-between gap-2"
-                          >
-                            <span className="truncate">{sub.nom}</span>
-                            <ArrowRight className="w-3 h-3 shrink-0 opacity-60" />
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
 
-                  <div className="mt-6 pt-4 border-t border-black/8 flex items-center justify-between gap-3">
-                    <Link
-                      to={`/services/${fam.slug}`}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[#B01E23] hover:bg-[#7A1A1E] rounded-md transition-colors"
+                    <div
+                      className="mt-6 pt-4 border-t flex items-center justify-between gap-3"
+                      style={{ borderColor: `${style.couleur}2E` }}
                     >
-                      <span>Explorer les {fam.sous_services_count} fiches</span>
-                      <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-                    </Link>
-                    <Link
-                      to={`/contact?famille=${fam.slug}`}
-                      className="text-xs font-semibold text-[#1A1A1A]/75 hover:text-[#B01E23]"
-                    >
-                      Devis rapide
-                    </Link>
+                      <Link
+                        to={`/services/${fam.slug}`}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-[var(--fam-couleur)] hover:bg-[var(--fam-foncee)] rounded-md transition-colors"
+                      >
+                        <span>Explorer les {fam.sous_services_count} fiches</span>
+                        <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                      </Link>
+                      <Link
+                        to={`/contact?famille=${fam.slug}`}
+                        className="text-xs font-semibold text-[var(--fam-couleur)] hover:underline whitespace-nowrap"
+                      >
+                        Devis rapide
+                      </Link>
+                    </div>
                   </div>
-                </div>
-              </article>
-            </RevealOnScroll>
-          ))}
+                </article>
+              </RevealOnScroll>
+            );
+          })}
         </div>
       </section>
 

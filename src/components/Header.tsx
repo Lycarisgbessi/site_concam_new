@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ChevronDown, Menu, X, ArrowRight } from 'lucide-react';
+import { ChevronDown, Menu, X, ArrowRight, Mail, Phone } from 'lucide-react';
 import { ResilientImage } from './ConcamMotifs';
-import type { FamilleService } from '../types';
+import { SocialLinks } from './SocialLinks';
+import { nomDeuxLignes, styleFamille } from '../shared/servicesVisuels';
+import type { ContactParameters, FamilleService } from '../types';
 
-export function Header({ families }: { families: FamilleService[] }) {
+export function Header({
+  families,
+  contact,
+}: {
+  families: FamilleService[];
+  contact: ContactParameters | null;
+}) {
   const location = useLocation();
   const [megaOpen, setMegaOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -72,6 +80,9 @@ export function Header({ families }: { families: FamilleService[] }) {
   const isActive = (path: string) =>
     path === '/' ? location.pathname === '/' : location.pathname.startsWith(path);
 
+  const telephonePrincipal = contact?.telephones?.[0] ?? '+224 622 85 70 35';
+  const courrielPrincipal = contact?.courriels?.[0] ?? 'agenceconcam@gmail.com';
+
   return (
     <>
       <header
@@ -79,7 +90,8 @@ export function Header({ families }: { families: FamilleService[] }) {
           scrolled ? 'shadow-md' : ''
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        {/* Bande épaisse : le logo contour ampoule ressort pleinement */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-8">
           {/* Zone 1 : marque CONCAM — logo blanc officiel (contours de l'ampoule derrière le nom) */}
           <Link
             to="/"
@@ -89,7 +101,7 @@ export function Header({ families }: { families: FamilleService[] }) {
             <img
               src="/src/assets/brand/concam-logo-contour.png"
               alt="CONCAM"
-              className="h-12 sm:h-14 w-auto select-none"
+              className="h-14 sm:h-16 w-auto select-none"
               draggable={false}
             />
           </Link>
@@ -111,7 +123,7 @@ export function Header({ families }: { families: FamilleService[] }) {
             </Link>
 
             <div
-              className="relative h-16 flex items-center"
+              className="relative h-20 flex items-center"
               onMouseEnter={openMega}
               onMouseLeave={scheduleCloseMega}
             >
@@ -170,20 +182,41 @@ export function Header({ families }: { families: FamilleService[] }) {
             </Link>
           </nav>
 
-          {/* Zone 3 : CTA principal + déclencheur mobile */}
-          <div className="flex items-center gap-3 shrink-0">
-            <Link
-              to="/contact?intent=devis"
-              className="hidden md:inline-flex items-center justify-center px-5 py-2.5 text-sm font-semibold text-[#B01E23] bg-white hover:bg-[#F4F3F3] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              Demander un devis
-            </Link>
+          {/* Zone 3 : contacts directs (le « Demander un devis » reste dans le héros de l'accueil) */}
+          <div className="flex items-center gap-3 lg:gap-4 shrink-0">
+            <div className="hidden lg:flex items-center gap-3.5">
+              <a
+                href={`tel:${telephonePrincipal.replace(/[^+\d]/g, '')}`}
+                className="inline-flex items-center gap-2 text-white hover:text-white/80 transition-colors group"
+                aria-label={`Appeler l'agence au ${telephonePrincipal}`}
+              >
+                <span className="w-8 h-8 rounded-full bg-white/15 group-hover:bg-white group-hover:text-[#B01E23] text-white inline-flex items-center justify-center transition-colors">
+                  <Phone className="w-4 h-4" strokeWidth={1.5} />
+                </span>
+                <span className="text-sm font-semibold tabular-nums whitespace-nowrap">
+                  {telephonePrincipal}
+                </span>
+              </a>
+              <span aria-hidden="true" className="w-px h-6 bg-white/25" />
+              <a
+                href={`mailto:${courrielPrincipal}`}
+                className="hidden xl:inline-flex items-center gap-2 text-white hover:text-white/80 transition-colors group"
+                aria-label={`Écrire à l'agence : ${courrielPrincipal}`}
+              >
+                <span className="w-8 h-8 rounded-full bg-white/15 group-hover:bg-white group-hover:text-[#B01E23] text-white inline-flex items-center justify-center transition-colors">
+                  <Mail className="w-4 h-4" strokeWidth={1.5} />
+                </span>
+                <span className="text-sm font-medium whitespace-nowrap">{courrielPrincipal}</span>
+              </a>
+              <span aria-hidden="true" className="w-px h-6 bg-white/25" />
+              <SocialLinks contact={contact} variant="clair" taille="md" />
+            </div>
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Ouvrir le menu"
               aria-expanded={mobileOpen}
-              className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-md text-white hover:bg-white/15 transition-colors cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-md text-white hover:bg-white/15 transition-colors cursor-pointer"
             >
               <Menu className="w-6 h-6" strokeWidth={1.5} />
             </button>
@@ -219,27 +252,46 @@ export function Header({ families }: { families: FamilleService[] }) {
               </div>
 
               <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
-                {families.map((fam) => (
-                  <div
-                    key={fam.id}
-                    className="group flex flex-col rounded-lg border border-black/8 bg-[#F4F3F3]/60 hover:bg-white hover:border-[#B01E23]/40 transition-colors p-2.5"
-                  >
-                    <Link
-                      to={`/services/${fam.slug}`}
-                      onClick={() => setMegaState(false)}
-                      className="block"
+                {families.map((fam) => {
+                  const style = styleFamille(fam.slug);
+                  const [ligne1, ligne2] = nomDeuxLignes(fam.nom);
+                  const IconeFamille = style.icone;
+                  return (
+                    <div
+                      key={fam.id}
+                      className="group flex flex-col rounded-lg border border-black/8 bg-[#F4F3F3]/60 hover:bg-white hover:border-[#B01E23]/40 transition-colors p-2.5"
                     >
-                      <div className="aspect-[4/3] rounded overflow-hidden bg-white mb-2.5">
-                        <ResilientImage
-                          src={fam.media_couverture?.url}
-                          alt={fam.media_couverture?.texte_alternatif || fam.nom}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      </div>
-                      <h3 className="font-display text-xs font-bold text-[#1A1A1A] group-hover:text-[#B01E23] leading-snug">
-                        {fam.nom}
-                      </h3>
-                    </Link>
+                      <Link
+                        to={`/services/${fam.slug}`}
+                        onClick={() => setMegaState(false)}
+                        className="block"
+                      >
+                        <div className="relative aspect-[4/3] rounded overflow-hidden bg-white mb-2.5">
+                          <ResilientImage
+                            src={fam.media_couverture?.url}
+                            alt={fam.media_couverture?.texte_alternatif || fam.nom}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                          <span
+                            className="absolute -bottom-1.5 left-2 w-7 h-7 rounded-full shadow-md inline-flex items-center justify-center text-white"
+                            style={{ backgroundColor: style.couleur }}
+                          >
+                            <IconeFamille className="w-3.5 h-3.5" strokeWidth={1.8} />
+                          </span>
+                        </div>
+                        <h3
+                          className="font-display text-xs font-bold leading-snug mt-1.5 transition-colors"
+                          style={{ color: style.couleur }}
+                        >
+                          {ligne1}
+                          {ligne2 && (
+                            <>
+                              <br />
+                              {ligne2}
+                            </>
+                          )}
+                        </h3>
+                      </Link>
                     <ul className="mt-2 space-y-1">
                       {(fam.exemples ?? []).slice(0, 3).map((ex) => (
                         <li key={ex.id}>
@@ -254,7 +306,8 @@ export function Header({ families }: { families: FamilleService[] }) {
                       ))}
                     </ul>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -269,7 +322,7 @@ export function Header({ families }: { families: FamilleService[] }) {
           aria-label="Menu mobile"
           className="fixed inset-0 z-50 bg-white flex flex-col overflow-y-auto md:hidden"
         >
-          <div className="h-16 px-4 flex items-center justify-between bg-[#B01E23] border-b border-black/15 shrink-0">
+          <div className="h-20 px-4 flex items-center justify-between bg-[#B01E23] border-b border-black/15 shrink-0">
             <Link to="/" onClick={() => setMobileOpen(false)} className="shrink-0">
               <img
                 src="/src/assets/brand/concam-logo-contour.png"
